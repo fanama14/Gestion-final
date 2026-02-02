@@ -1,0 +1,186 @@
+# 🟩 MODULE STOCK
+
+## 8️⃣ Gestion du stock
+
+-  Vue stock temps réel
+    
+-  Filtres multicritères :
+    
+    - Produit
+        
+    - Dépôt
+        
+    - Emplacement
+        
+    - Lot
+        
+    - Statut
+        
+-  Distinction :
+    
+    - Stock disponible
+        
+    - Stock réservé
+        
+
+## 9️⃣ Mouvements de stock
+
+-  Types :
+    
+    - Entrée
+        
+    - Sortie
+        
+    - Transfert
+        
+    - Ajustement
+        
+-  Enregistrement obligatoire :
+    
+    - Utilisateur
+        
+    - Date + heure
+        
+-  Génération automatique selon action
+    
+
+## 🔟 Traçabilité
+
+-  Historique par article
+    
+-  Historique par lot
+    
+-  Recherche avancée
+    
+-  Export audit
+    
+
+## 1️⃣1️⃣ Réservation de stock
+
+-  Réserver stock pour :
+    
+    - Commande client
+        
+    - Vente
+        
+-  Bloquer stock réservé
+    
+-  Libération automatique si annulation
+    
+
+## 1️⃣2️⃣ Emplacements
+
+-  Gestion dépôts
+    
+-  Gestion emplacements internes
+    
+-  Affectation stock → emplacement
+    
+-  Transfert entre emplacements
+    
+
+## 1️⃣3️⃣ Gestion des lots
+
+-  Création lot automatique à la réception
+    
+-  Attributs :
+    
+    - Numéro lot
+        
+    - Date réception
+        
+    - DLC / DLUO
+        
+-  Blocage automatique des lots expirés
+    
+
+## 1️⃣4️⃣ FIFO / FEFO
+
+-  Paramétrage par article
+    
+-  Sortie automatique selon règle
+    
+-  Priorité FEFO si DLC présente
+    
+-  Logs de calcul
+
+
+
+-----------------------------------------------------------------------------------------------------------------------
+résumé:
+## STOCK
+- Stock:
+	.Quantité réelle d’articles disponibles(avec filtre multicritère)
+    .Gestion d’un article selon sa nature et son emplacement avec FEFO, FIFO, CMUP,...
+
+- Mouvement de stock:
+	Type de mouvement:
+	- Entrer
+	- Sortie
+
+- Traçabilité:
+	Chaque mouvement doit enregistrer :
+	- qui a fait l’action
+	- quand
+	- pourquoi
+
+- Reservation:
+	Des stock peuvent etre reserver pour une vente ou commande de client.
+
+- Emplacement:
+	C’est **l’endroit précis** où se trouve un article **à l’intérieur d’un dépôt**.
+
+- Transfert de stock:
+	Changement de l'emplacement du stock.
+
+- Lot:
+	Groupe d’articles fabriqués ou reçus ensemble
+
+- Verification necessaire:
+	- **DLC** : Date limite de consommation (interdit après)
+	- **DLUO** : Date limite d’utilisation optimale (qualité baisse)
+	Le système doit **bloquer automatiquement** les lots expirés
+
+- FIFO:
+	Le premier entré est le premier sorti
+
+- FEFO:
+	Celui qui expire le plus tôt sort en premier
+
+- LIFO:
+    le dernier entré est le premier sorti
+
+- Valorisation du stock:
+	Donner une **valeur en argent** au stock
+
+
+-  l'export: Aller à /export et télécharger les fichiers CSV
+
+- la réception: Aller à /bon-reception/nouveau pour créer une réception avec génération automatique de lots
+
+- WebSocket: Ouvrir le dashboard et créer un mouvement de stock - une notification temps réel
+
+
+
+
+
+
+
+
+---------------------------------------------
+Pourriez vous:
+- me résoudre le problème suivant:
+2026-01-28T09:03:07.601+02:00 ERROR 5476 --- [Gestion Stock] [nio-8080-exec-1] o.a.c.c.C.[.[.[/].[dispatcherServlet]    : Servlet.service() for servlet [dispatcherServlet] in context with path [] threw exception [Request processing failed: org.springframework.dao.InvalidDataAccessApiUsageException: No enum constant com.gestion.entity.MethodeSortie.CMUP] with root cause
+
+
+Et me régler ot le problème sur les CMUPS comme cela.
+
+- j'aimerai avoir aussi des données réels,complètes et concrètes dans de nouveau fichier nommé "data_réel_jordi.sql"  surtout sur le fonctionnement des lots.
+
+- me réfler la gestion de lots avec le code-lots et lots pour le stock (et surtout m'expliquer car je ne comprends pas pourquoi il y a des stocks avec de code-lots alors que ces code-lots ne sont liées à aucune lots).
+
+
+
+
+
+

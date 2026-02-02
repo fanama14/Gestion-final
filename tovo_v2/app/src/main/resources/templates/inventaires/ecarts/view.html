@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Détail écart</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="bi bi-exclamation-triangle"></i> Écart #<span th:text="${ecart.id}"></span>
+            <span class="badge ms-2" 
+                  th:classappend="${ecart.statut.libelle == 'DÉTECTÉ' ? 'bg-warning text-dark' : 
+                                   (ecart.statut.libelle == 'JUSTIFIÉ' ? 'bg-info' : 'bg-success')}"
+                  th:text="${ecart.statut.libelle}"></span>
+        </h2>
+        <a th:href="@{/inventaires/ecarts/campagne/{id}(id=${ecart.comptage.campagne.id})}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Retour
+        </a>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5><i class="bi bi-box"></i> Informations du stock</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-4">Produit</dt>
+                        <dd class="col-sm-8" th:text="${ecart.comptage.stock.produit.libelle}"></dd>
+
+                        <dt class="col-sm-4">Code lot</dt>
+                        <dd class="col-sm-8" th:text="${ecart.comptage.stock.codeLot}"></dd>
+
+                        <dt class="col-sm-4">Prix unitaire</dt>
+                        <dd class="col-sm-8" th:text="|${ecart.comptage.stock.produit.prix} €|"></dd>
+
+                        <dt class="col-sm-4">Campagne</dt>
+                        <dd class="col-sm-8">
+                            <a th:href="@{/inventaires/campagnes/{id}(id=${ecart.comptage.campagne.id})}"
+                               th:text="|#${ecart.comptage.campagne.id} - ${ecart.comptage.campagne.description}|"></a>
+                        </dd>
+                    </dl>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header" th:classappend="${ecart.ecart < 0 ? 'bg-danger text-white' : 'bg-success text-white'}">
+                    <h5 class="mb-0"><i class="bi bi-calculator"></i> Détail de l'écart</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-6">Quantité système</dt>
+                        <dd class="col-sm-6" th:text="${ecart.comptage.quantiteSysteme}"></dd>
+
+                        <dt class="col-sm-6">Quantité réelle</dt>
+                        <dd class="col-sm-6" th:text="${ecart.comptage.quantiteReelle}"></dd>
+
+                        <dt class="col-sm-6">Écart</dt>
+                        <dd class="col-sm-6">
+                            <strong th:classappend="${ecart.ecart < 0 ? 'text-danger' : 'text-success'}"
+                                    th:text="${ecart.ecart > 0 ? '+' + ecart.ecart : ecart.ecart}"></strong>
+                        </dd>
+
+                        <dt class="col-sm-6">Valeur de l'écart</dt>
+                        <dd class="col-sm-6" th:text="|${ecart.valeurEcart} €|"></dd>
+
+                        <dt class="col-sm-6">Date détection</dt>
+                        <dd class="col-sm-6" th:text="${#temporals.format(ecart.dateDetection, 'dd/MM/yyyy')}"></dd>
+
+                        <dt class="col-sm-6">Compté par</dt>
+                        <dd class="col-sm-6" th:text="${ecart.comptage.utilisateur.nom}"></dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <!-- Justification -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5><i class="bi bi-chat-text"></i> Justification</h5>
+                </div>
+                <div class="card-body">
+                    <div th:if="${ecart.justification != null}">
+                        <p th:text="${ecart.justification}"></p>
+                    </div>
+                    <div th:unless="${ecart.justification != null}">
+                        <form th:if="${ecart.statut.libelle == 'DÉTECTÉ'}"
+                              th:action="@{/inventaires/ecarts/{id}/justifier(id=${ecart.id})}" 
+                              method="post">
+                            <div class="mb-3">
+                                <label for="justification" class="form-label">Justification de l'écart</label>
+                                <textarea class="form-control" id="justification" name="justification" 
+                                          rows="3" required placeholder="Expliquez la cause de cet écart..."></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-info">
+                                <i class="bi bi-check"></i> Justifier l'écart
+                            </button>
+                        </form>
+                        <p th:unless="${ecart.statut.libelle == 'DÉTECTÉ'}" class="text-muted">
+                            Aucune justification fournie
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ajustement lié -->
+            <div th:if="${ecart.ajustement != null}" class="card">
+                <div class="card-header">
+                    <h5><i class="bi bi-sliders"></i> Ajustement proposé</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-6">Statut</dt>
+                        <dd class="col-sm-6">
+                            <span class="badge" 
+                                  th:classappend="${ecart.ajustement.statut.libelle == 'PROPOSÉ' ? 'bg-warning text-dark' : 
+                                                   (ecart.ajustement.statut.libelle == 'APPROUVÉ' ? 'bg-success' : 'bg-danger')}"
+                                  th:text="${ecart.ajustement.statut.libelle}"></span>
+                        </dd>
+
+                        <dt class="col-sm-6">Proposé par</dt>
+                        <dd class="col-sm-6" th:text="${ecart.ajustement.proposePar.nom}"></dd>
+
+                        <dt th:if="${ecart.ajustement.valideePar != null}" class="col-sm-6">Validé par</dt>
+                        <dd th:if="${ecart.ajustement.valideePar != null}" class="col-sm-6" th:text="${ecart.ajustement.valideePar.nom}"></dd>
+                    </dl>
+                    <a th:href="@{/inventaires/ajustements/{id}(id=${ecart.ajustement.id})}" 
+                       class="btn btn-primary">
+                        <i class="bi bi-arrow-right"></i> Voir l'ajustement
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

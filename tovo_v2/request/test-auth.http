@@ -1,0 +1,160 @@
+### ============================================================================
+### API Authentication - Login et récupération de token JWT
+### ============================================================================
+
+@baseUrl = http://localhost:8080
+
+### ============================================================================
+### 1. LOGIN ADMIN - Obtenir le token JWT
+### POST /api/auth/login
+### ============================================================================
+# @name loginAdmin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@gestion-stock.local",
+  "password": "admin123"
+}
+
+### ============================================================================
+### 2. LOGIN SENA (Responsable Achat)
+### ============================================================================
+# @name loginSena
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "sena@gestion-stock.local",
+  "password": "password"
+}
+
+### ============================================================================
+### 3. LOGIN JORDI (Responsable Stock)
+### ============================================================================
+# @name loginJordi
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "jordi@gestion-stock.local",
+  "password": "password"
+}
+
+### ============================================================================
+### 4. LOGIN LAURENT (Responsable Inventaire)
+### ============================================================================
+# @name loginLaurent
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "laurent@gestion-stock.local",
+  "password": "password"
+}
+
+### ============================================================================
+### 5. LOGIN ITOKIANA (Responsable Ventes)
+### ============================================================================
+# @name loginItokiana
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "itokiana@gestion-stock.local",
+  "password": "password"
+}
+
+### ============================================================================
+### 6. LOGIN NATHAN (Responsable KPI)
+### ============================================================================
+# @name loginNathan
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "nathan@gestion-stock.local",
+  "password": "password"
+}
+
+### ============================================================================
+### 7. LOGIN MAGASINIER
+### ============================================================================
+# @name loginMagasinier
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "magasinier1@gestion-stock.local",
+  "password": "password"
+}
+
+### ============================================================================
+### 8. LOGIN CAISSIER
+### ============================================================================
+# @name loginCaissier
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "caissier1@gestion-stock.local",
+  "password": "password"
+}
+
+### ============================================================================
+### 9. LOGIN ÉCHOUÉ - Mauvais mot de passe
+### ============================================================================
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@gestion-stock.local",
+  "password": "wrongpassword"
+}
+
+### ============================================================================
+### 10. LOGIN ÉCHOUÉ - Email inexistant
+### ============================================================================
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "fake@example.com",
+  "password": "password"
+}
+
+### ============================================================================
+### 11. VÉRIFIER LE TOKEN - Récupérer les infos de l'utilisateur connecté
+### GET /api/auth/me
+### (Remplacer YOUR_TOKEN par le token reçu dans la réponse du login)
+### ============================================================================
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer YOUR_TOKEN_HERE
+
+### ============================================================================
+### NOTES D'UTILISATION
+### ============================================================================
+### 1. La réponse du login contient:
+###    - success: true/false
+###    - message: message de confirmation
+###    - token: le token JWT à utiliser pour les autres API
+###    - user: { id, nom, email, roles[] }
+###
+### 2. Copier le token de la réponse et l'utiliser comme ceci:
+###    Authorization: Bearer <votre_token>
+###
+### 3. Le token est valide pendant 24 heures par défaut
+###
+### 4. Exemple de réponse réussie:
+###    {
+###      "success": true,
+###      "message": "Connexion réussie",
+###      "token": "eyJhbGciOiJIUzUxMiJ9...",
+###      "user": {
+###        "id": 1,
+###        "nom": "Administrateur",
+###        "email": "admin@gestion-stock.local",
+###        "roles": ["ADMIN"]
+###      }
+###    }
+### ============================================================================

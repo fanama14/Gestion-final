@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Préparation de livraison</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="container-fluid mt-4">
+            <div class="row">
+                <div class="col-md-12">
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb">
+                            <li class="breadcrumb-item"><a href="/livraison/commandes-a-livrer">Commandes à livrer</a></li>
+                            <li class="breadcrumb-item active">Préparation commande</li>
+                        </ol>
+                    </nav>
+
+                    <div class="card">
+                        <div class="card-header bg-warning text-dark">
+                            <h5>📦 Préparation de la livraison - Commande N°<span th:text="${commande.id}"></span></h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row mb-3">
+                                <div class="col-md-4">
+                                    <div class="card border-primary">
+                                        <div class="card-body">
+                                            <h6 class="card-subtitle mb-2 text-muted">Informations commande</h6>
+                                            <table class="table table-sm table-borderless mb-0">
+                                                <tr>
+                                                    <td><strong>Client:</strong></td>
+                                                    <td th:text="${commande.factureProforma.nomClient}"></td>
+                                                </tr>
+                                                <tr>
+                                                    <td><strong>Date commande:</strong></td>
+                                                    <td th:text="${#temporals.format(commande.dateCreation, 'dd/MM/yyyy')}"></td>
+                                                </tr>
+                                                <tr>
+                                                    <td><strong>Devis associé:</strong></td>
+                                                    <td>
+                                                        <a th:href="@{/devis/{id}(id=${commande.factureProforma.id})}"
+                                                           th:text="'N°' + ${commande.factureProforma.id}"></a>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td><strong>Statut:</strong></td>
+                                                    <td>
+                                                        <span class="badge bg-warning text-dark">Confirmée</span>
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                                            <div class="btn-group" role="group">
+                                                                <div th:if="${commande.statut == 1}">
+                                                                    <form th:action="@{/livraison/commande/{id}/sortie-stock(id=${commande.id})}" method="post" class="d-inline">
+                                                                        <button type="submit" class="btn btn-primary">
+                                                                            <i class="fas fa-dolly-flatbed"></i> Valider sortie stock
+                                                                        </button>
+                                                                    </form>
+
+                                                                    <a th:href="@{/livraison/commande/{id}/bon-livraison(id=${commande.id})}" class="btn btn-outline-secondary">
+                                                                        <i class="fas fa-print"></i> Imprimer BL
+                                                                    </a>
+
+                                                                    <form th:action="@{/livraison/commande/{id}/finaliser(id=${commande.id})}" method="post" class="d-inline">
+                                                                        <button type="submit" class="btn btn-success">
+                                                                            <i class="fas fa-check"></i> Finaliser livraison
+                                                                        </button>
+                                                                    </form>
+                                                                </div>
+
+                                                                <div th:if="${commande.statut == 2}">
+                                                                    <button class="btn btn-success" disabled><i class="fas fa-check-circle"></i> Livraison déjà finalisée</button>
+                                                                    <a th:href="@{/livraison/commande/{id}/bon-livraison(id=${commande.id})}" class="btn btn-outline-secondary">
+                                                                        <i class="fas fa-print"></i> Imprimer BL
+                                                                    </a>
+                                                                </div>
+
+                                                                <div th:if="${commande.statut == 0}">
+                                                                    <button class="btn btn-secondary" disabled><i class="fas fa-edit"></i> Brouillon - préparer après confirmation</button>
+                                                                </div>
+
+                                                                <div th:if="${commande.statut == 3}">
+                                                                    <button class="btn btn-danger" disabled><i class="fas fa-ban"></i> Commande annulée</button>
+                                                                </div>
+                                                            </div>
+                                                    <label class="form-check-label" for="articles-prepares">
+                                                        Articles préparés
+                                                    </label>
+                                                </div>
+
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" id="sortie-stock" disabled>
+                                                    <label class="form-check-label" for="sortie-stock">
+                                                        Sortie stock (FIFO/FEFO)
+                                                    </label>
+                                                </div>
+
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" id="bon-imprime" disabled>
+                                                    <label class="form-check-label" for="bon-imprime">
+                                                        Bon imprimé
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-12">
+                                    <h6>Articles commandés</h6>
+                                    <div class="table-responsive">
+                                        <table class="table table-sm table-bordered">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>Article</th>
+                                                    <th class="text-center">Qté demandée</th>
+                                                    <th class="text-center">Stock total</th>
+                                                    <th class="text-center">Stock dispo.</th>
+                                                    <th class="text-center">Méthode sortie</th>
+                                                    <th class="text-center">Statut</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr th:each="ligne : ${commande.factureProforma.lignes}">
+                                                    <td>
+                                                        <strong th:text="${ligne.produit.libelle}"></strong>
+                                                        <br>
+                                                        <small class="text-muted" th:text="${ligne.produit.code}"></small>
+                                                    </td>
+                                                    <td class="text-center">
+                                                        <span class="badge bg-primary" th:text="${ligne.quantite}"></span>
+                                                    </td>
+                                                    <td class="text-center" th:text="${stockTotals[ligne.produit.id] ?: 0}"></td>
+                                                    <td class="text-center">
+                                                        <span th:with="dispo=${stockDisponibles[ligne.produit.id] != null ? stockDisponibles[ligne.produit.id] : 0}"
+                                                              th:classappend="${dispo >= ligne.quantite} ? 'text-success fw-bold' : 'text-danger fw-bold'"
+                                                              th:text="${dispo}">
+                                                        </span>
+                                                    </td>
+                                                    <td class="text-center">
+                                                        <span th:if="${ligne.produit.methodeSortie != null}" 
+                                                              class="badge"
+                                                              th:classappend="${ligne.produit.methodeSortie.name() == 'FIFO'} ? 'bg-info' : 
+                                                                             (${ligne.produit.methodeSortie.name() == 'FEFO'} ? 'bg-warning text-dark' : 'bg-secondary')"
+                                                              th:text="${ligne.produit.methodeSortie.name()}">
+                                                        </span>
+                                                        <span th:unless="${ligne.produit.methodeSortie != null}" class="badge bg-info">FIFO</span>
+                                                        <br>
+                                                        <small th:if="${ligne.produit.gestionDlc}" class="text-muted">
+                                                            <i class="fas fa-calendar-times"></i> DLC
+                                                        </small>
+                                                    </td>
+                                                    <td class="text-center">
+                                                        <span th:with="dispo=${stockDisponibles[ligne.produit.id] != null ? stockDisponibles[ligne.produit.id] : 0}">
+                                                            <span th:if="${dispo >= ligne.quantite}" class="badge bg-success">
+                                                                <i class="fas fa-check-circle"></i> Disponible
+                                                            </span>
+                                                            <span th:unless="${dispo >= ligne.quantite}" class="badge bg-danger">
+                                                                <i class="fas fa-exclamation-triangle"></i> Insuffisant
+                                                            </span>
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                    <!-- Légende des méthodes de sortie -->
+                                    <div class="alert alert-light mt-3 mb-0">
+                                        <small>
+                                            <strong>Méthodes de sortie :</strong>
+                                            <span class="badge bg-info ms-2">FIFO</span> Premier Entré, Premier Sorti
+                                            <span class="badge bg-warning text-dark ms-2">FEFO</span> Premier Expiré, Premier Sorti
+                                            <span class="badge bg-secondary ms-2">LIFO</span> Dernier Entré, Premier Sorti
+                                            <span class="ms-2"><i class="fas fa-calendar-times text-muted"></i> = Gestion DLC active</span>
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <hr>
+
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <span class="text-info">
+                                        <i class="fas fa-info-circle"></i> 
+                                        Les sorties de stock seront effectuées selon la méthode configurée pour chaque produit (FIFO/FEFO/LIFO)
+                                    </span>
+                                </div>
+
+                                <div class="btn-group" role="group">
+                                    <form th:action="@{/livraison/commande/{id}/sortie-stock(id=${commande.id})}" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-arrow-down"></i> Valider sortie stock (FIFO/FEFO)
+                                        </button>
+                                    </form>
+
+                                    <a th:href="@{/livraison/commande/{id}/bon-livraison(id=${commande.id})}" class="btn btn-outline-secondary">
+                                        <i class="fas fa-print"></i> Imprimer BL
+                                    </a>
+
+                                    <form th:action="@{/livraison/commande/{id}/finaliser(id=${commande.id})}" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-success">
+                                            <i class="fas fa-truck"></i> Finaliser livraison
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

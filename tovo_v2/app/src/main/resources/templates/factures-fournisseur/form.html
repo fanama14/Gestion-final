@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Formulaire facture fournisseur</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4>
+                <i class="bi bi-file-earmark-text"></i>
+                <span th:text="${facture.id == null} ? 'Nouvelle facture fournisseur' : 'Modifier facture #' + ${facture.id}"></span>
+            </h4>
+            <a th:href="@{/factures-fournisseur}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Retour
+            </a>
+        </div>
+
+        <form th:action="@{/factures-fournisseur/save}" th:object="${facture}" method="post">
+            <input type="hidden" th:field="*{id}" />
+            
+            <div class="card">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="bonCommande" class="form-label">Bon de commande <span class="text-danger">*</span></label>
+                            <select id="bonCommande" th:field="*{bonCommande.id}" class="form-select" required>
+                                <option value="">-- Sélectionner un bon de commande --</option>
+                                <option th:each="bc : ${bonCommandes}" 
+                                        th:value="${bc.id}" 
+                                        th:text="'BC-' + ${bc.id} + ' - ' + ${bc.fournisseur.libelle} + ' (' + ${#numbers.formatDecimal(bc.montant, 0, 2)} + ' Ar)'"
+                                        th:data-montant="${bc.montant}"
+                                        th:selected="${facture.bonCommande != null && facture.bonCommande.id == bc.id}">
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="montant" class="form-label">Montant <span class="text-danger">*</span></label>
+                            <input type="number" step="0.01" id="montant" th:field="*{montant}" 
+                                   class="form-control" required
+                                   th:readonly="${facture.bonCommande != null && facture.bonCommande.id != null}"
+                                   th:classappend="${facture.bonCommande != null && facture.bonCommande.id != null ? 'bg-light' : ''}" />
+                            <small th:if="${facture.bonCommande != null && facture.bonCommande.id != null}" 
+                                   class="text-muted d-block mt-1">
+                                Le montant est pré-rempli du bon de commande et ne peut pas être modifié
+                            </small>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-warning">
+                        <i class="bi bi-info-circle"></i>
+                        Le montant de la facture sera comparé automatiquement au montant du bon de commande lors de la validation.
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Enregistrer
+                        </button>
+                        <a th:href="@{/factures-fournisseur}" class="btn btn-secondary">
+                            Annuler
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <th:block layout:fragment="scripts">
+        <script>
+            function initMontantSync() {
+                const bonCommandeSelect = document.getElementById('bonCommande');
+                const montantInput = document.getElementById('montant');
+                
+                if (!bonCommandeSelect || !montantInput) {
+                    console.error('Éléments introuvables');
+                    return;
+                }
+
+                function updateMontant() {
+                    const selectedOption = bonCommandeSelect.options[bonCommandeSelect.selectedIndex];
+                    const montantValue = selectedOption.getAttribute('data-montant');
+
+                    if (montantValue) {
+                        // Remplir le montant avec la valeur du bon de commande
+                        montantInput.value = parseFloat(montantValue);
+                        // Rendre le champ en read-only
+                        montantInput.readOnly = true;
+                        montantInput.classList.add('bg-light');
+                        
+                        // Afficher le message d'aide
+                        const small = montantInput.parentElement.querySelector('small');
+                        if (small) {
+                            small.style.display = 'block';
+                        }
+                    } else {
+                        // Si aucun bon de commande sélectionné, rendre le champ éditable
+                        montantInput.readOnly = false;
+                        montantInput.classList.remove('bg-light');
+                        montantInput.value = '';
+                        const small = montantInput.parentElement.querySelector('small');
+                        if (small) {
+                            small.style.display = 'none';
+                        }
+                    }
+                }
+
+                // Mettre à jour au changement du bon de commande
+                bonCommandeSelect.addEventListener('change', updateMontant);
+
+                // Mettre à jour au chargement initial si un bon de commande est déjà sélectionné
+                updateMontant();
+            }
+
+            // Attendre que le DOM soit complètement chargé
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initMontantSync);
+            } else {
+                initMontantSync();
+            }
+        </script>
+    </th:block>
+</body>
+</html>

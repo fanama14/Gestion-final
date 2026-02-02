@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Entree de Stock</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <!-- En-tete -->
+        <div class="page-header mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb mb-1">
+                            <li class="breadcrumb-item"><a th:href="@{/dashboard}">Accueil</a></li>
+                            <li class="breadcrumb-item"><a th:href="@{/mouvements}">Mouvements</a></li>
+                            <li class="breadcrumb-item active">Entree</li>
+                        </ol>
+                    </nav>
+                    <h4 class="page-title mb-0">Entree de Stock</h4>
+                </div>
+                <div class="col-md-6 text-end">
+                    <a th:href="@{/mouvements}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i> Retour
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header bg-success text-white py-3">
+                        <h6 class="mb-0">
+                            <i class="bi bi-box-arrow-in-down me-2"></i>Enregistrer une entree de stock
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/mouvements/save/entree}" method="post" th:object="${mouvement}">
+                            <div class="row g-3">
+                                <!-- Stock existant ou nouveau -->
+                                <div class="col-12">
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="radio" name="modeEntree" id="stockExistant" value="existant" checked onchange="toggleStockMode('existant')">
+                                        <label class="form-check-label" for="stockExistant">Stock existant</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="radio" name="modeEntree" id="nouveauStock" value="nouveau" onchange="toggleStockMode('nouveau')">
+                                        <label class="form-check-label" for="nouveauStock">Nouveau stock</label>
+                                    </div>
+                                </div>
+
+                                <!-- Selection stock existant -->
+                                <div class="col-md-12" id="stockExistantDiv">
+                                    <label for="stockId" class="form-label">Stock <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="stockId" th:field="*{stockId}">
+                                        <option value="">Selectionner un stock</option>
+                                        <option th:each="s : ${stocks}" th:value="${s.id}" 
+                                                th:selected="${selectedStockId != null and s.id == selectedStockId}"
+                                                th:text="|${s.codeLot} - ${s.produitLibelle} (${s.quantite})|"></option>
+                                    </select>
+                                </div>
+
+                                <!-- Nouveau stock -->
+                                <div class="col-md-6 d-none" id="nouveauStockDiv1">
+                                    <label for="produitId" class="form-label">Produit <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="produitId" th:field="*{produitId}">
+                                        <option value="">Selectionner un produit</option>
+                                        <option th:each="p : ${produits}" th:value="${p.id}" th:text="${p.libelle}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 d-none" id="nouveauStockDiv2">
+                                    <label for="codeLot" class="form-label">Code Lot <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="codeLot" th:field="*{codeLot}" placeholder="Ex: LOT-2024-001">
+                                </div>
+
+                                <!-- Quantite -->
+                                <div class="col-md-6">
+                                    <label for="quantite" class="form-label">Quantite <span class="text-danger">*</span></label>
+                                    <input type="number" class="form-control" id="quantite" th:field="*{quantite}" required min="0.01" step="0.01">
+                                </div>
+
+                                <!-- Prix unitaire -->
+                                <div class="col-md-6">
+                                    <label for="prixUnitaire" class="form-label">Prix unitaire</label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" id="prixUnitaire" th:field="*{prixUnitaire}" min="0" step="0.01">
+                                        <span class="input-group-text">Ar</span>
+                                    </div>
+                                </div>
+
+                                <!-- Emplacement destination -->
+                                <div class="col-md-6">
+                                    <label for="depotDest" class="form-label">Depot destination</label>
+                                    <select class="form-select" id="depotDest" onchange="loadEmplacementsDest(this.value)">
+                                        <option value="">Selectionner un depot</option>
+                                        <option th:each="d : ${depots}" th:value="${d.id}" th:text="${d.nom}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="emplacementDestinationId" class="form-label">Emplacement destination</label>
+                                    <select class="form-select" id="emplacementDestinationId" th:field="*{emplacementDestinationId}">
+                                        <option value="">Selectionner un emplacement</option>
+                                        <option th:each="e : ${emplacements}" th:value="${e.id}" th:text="${e.code}"></option>
+                                    </select>
+                                </div>
+
+                                <!-- Lot -->
+                                <div class="col-md-6">
+                                    <label for="lotId" class="form-label">Lot</label>
+                                    <select class="form-select" id="lotId" th:field="*{lotId}">
+                                        <option value="">Selectionner un lot</option>
+                                        <option th:each="l : ${lots}" th:value="${l.id}" th:text="${l.codeLot}"></option>
+                                    </select>
+                                </div>
+
+                                <!-- Document reference -->
+                                <div class="col-md-6">
+                                    <label for="documentReference" class="form-label">Document reference</label>
+                                    <input type="text" class="form-control" id="documentReference" th:field="*{documentReference}" 
+                                           placeholder="Ex: BL-001, FA-001">
+                                </div>
+
+                                <!-- Motif -->
+                                <div class="col-12">
+                                    <label for="motif" class="form-label">Motif / Commentaire</label>
+                                    <textarea class="form-control" id="motif" th:field="*{motif}" rows="3" 
+                                              placeholder="Raison de l'entree en stock..."></textarea>
+                                </div>
+                            </div>
+
+                            <hr class="my-4">
+
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-success">
+                                    <i class="bi bi-check-lg me-1"></i> Valider l'entree
+                                </button>
+                                <a th:href="@{/mouvements}" class="btn btn-outline-secondary">Annuler</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panneau lateral -->
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Informations</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-success mb-0">
+                            <h6 class="alert-heading">Entree de stock</h6>
+                            <hr>
+                            <p class="mb-2">Une entree de stock augmente la quantite disponible du produit selectionne.</p>
+                            <p class="mb-2"><strong>Stock existant :</strong> Ajoute a un lot existant.</p>
+                            <p class="mb-0"><strong>Nouveau stock :</strong> Cree un nouveau lot de stock.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <th:block layout:fragment="scripts">
+    <script>
+        function toggleStockMode(mode) {
+            const existantDiv = document.getElementById('stockExistantDiv');
+            const nouveauDiv1 = document.getElementById('nouveauStockDiv1');
+            const nouveauDiv2 = document.getElementById('nouveauStockDiv2');
+            
+            if (mode === 'existant') {
+                existantDiv.classList.remove('d-none');
+                nouveauDiv1.classList.add('d-none');
+                nouveauDiv2.classList.add('d-none');
+                document.getElementById('stockId').required = true;
+                document.getElementById('produitId').required = false;
+                document.getElementById('codeLot').required = false;
+            } else {
+                existantDiv.classList.add('d-none');
+                nouveauDiv1.classList.remove('d-none');
+                nouveauDiv2.classList.remove('d-none');
+                document.getElementById('stockId').required = false;
+                document.getElementById('produitId').required = true;
+                document.getElementById('codeLot').required = true;
+            }
+        }
+
+        function loadEmplacementsDest(depotId) {
+            const emplacementSelect = document.getElementById('emplacementDestinationId');
+            
+            if (depotId) {
+                fetch('/emplacements/api/by-depot/' + depotId)
+                    .then(response => response.json())
+                    .then(data => {
+                        emplacementSelect.innerHTML = '<option value="">Selectionner un emplacement</option>';
+                        data.forEach(emp => {
+                            emplacementSelect.innerHTML += `<option value="${emp.id}">${emp.code}</option>`;
+                        });
+                    });
+            } else {
+                emplacementSelect.innerHTML = '<option value="">Selectionner un emplacement</option>';
+            }
+        }
+    </script>
+    </th:block>
+</body>
+</html>

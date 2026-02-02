@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Site</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4>
+                <i class="bi bi-geo-alt me-2"></i>
+                <span th:text="${site.id != null} ? 'Modifier le site' : 'Nouveau site'"></span>
+            </h4>
+            <a th:href="@{/sites}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i> Retour
+            </a>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Informations du site</h6>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/sites/save}" method="post" th:object="${site}">
+                            <input type="hidden" th:field="*{id}">
+                            
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label for="libelle" class="form-label">Libellé <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="libelle" th:field="*{libelle}" required 
+                                           placeholder="Ex: Site Principal">
+                                </div>
+                            </div>
+
+                            <hr class="my-4">
+
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check-lg me-1"></i> Enregistrer
+                                </button>
+                                <a th:href="@{/sites}" class="btn btn-outline-secondary">Annuler</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Informations</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info mb-0">
+                            <h6 class="alert-heading">Gestion des sites</h6>
+                            <hr>
+                            <p class="mb-2"><strong>Site :</strong> Lieu géographique regroupant plusieurs dépôts.</p>
+                            <p class="mb-0">Un site peut contenir plusieurs dépôts de stockage.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

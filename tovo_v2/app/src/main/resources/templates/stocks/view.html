@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Detail Stock</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <!-- En-tete -->
+        <div class="page-header mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb mb-1">
+                            <li class="breadcrumb-item"><a th:href="@{/dashboard}">Accueil</a></li>
+                            <li class="breadcrumb-item"><a th:href="@{/stocks}">Stocks</a></li>
+                            <li class="breadcrumb-item active">Detail</li>
+                        </ol>
+                    </nav>
+                    <h4 class="page-title mb-0">Detail du stock</h4>
+                </div>
+                <div class="col-md-6 text-end">
+                    <a th:href="@{/stocks/edit/{id}(id=${stock.id})}" class="btn btn-warning">
+                        <i class="bi bi-pencil me-1"></i> Modifier
+                    </a>
+                    <a th:href="@{/stocks}" class="btn btn-outline-secondary ms-2">
+                        <i class="bi bi-arrow-left me-1"></i> Retour
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Informations principales -->
+            <div class="col-lg-8">
+                <!-- Carte principale -->
+                <div class="card mb-4">
+                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0">Informations generales</h6>
+                        <span class="badge" 
+                              th:classappend="${stock.statut == 'DISPONIBLE'} ? 'bg-success' : (${stock.statut == 'RESERVE'} ? 'bg-info' : (${stock.statut == 'BLOQUE'} ? 'bg-danger' : 'bg-secondary'))"
+                              th:text="${stock.statut}">-</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <table class="table table-borderless mb-0">
+                                    <tr>
+                                        <th class="text-muted ps-0" style="width: 40%;">Code Lot</th>
+                                        <td class="fw-bold" th:text="${stock.codeLot}">-</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted ps-0">Produit</th>
+                                        <td>
+                                            <a th:href="@{/produits/view/{id}(id=${stock.produitId})}" th:text="${stock.produitLibelle}">-</a>
+                                            <small class="d-block text-muted" th:text="${stock.produitCode}"></small>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${stock.lotId != null}">
+                                        <th class="text-muted ps-0">Numero Lot</th>
+                                        <td th:text="${stock.numeroLot}">-</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted ps-0">Emplacement</th>
+                                        <td th:if="${stock.emplacementId != null}">
+                                            <span th:text="${stock.emplacementCode}">-</span>
+                                            <small class="d-block text-muted" th:text="${stock.depotNom}"></small>
+                                        </td>
+                                        <td th:if="${stock.emplacementId == null}" class="text-muted">Non assigne</td>
+                                    </tr>
+                                </table>
+                            </div>
+                            <div class="col-md-6">
+                                <table class="table table-borderless mb-0">
+                                    <tr>
+                                        <th class="text-muted ps-0" style="width: 40%;">Date DLC</th>
+                                        <td>
+                                            <span th:if="${stock.dateDlc}" th:text="${#temporals.format(stock.dateDlc, 'dd/MM/yyyy')}">-</span>
+                                            <span th:if="${stock.dateDlc == null}" class="text-muted">-</span>
+                                            <span th:if="${stock.dateDlc != null and stock.dateDlc.isBefore(T(java.time.LocalDate).now())}" class="badge bg-danger ms-1">Expire</span>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted ps-0">Date DLUO</th>
+                                        <td th:text="${stock.dateDluo != null} ? ${#temporals.format(stock.dateDluo, 'dd/MM/yyyy')} : '-'">-</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted ps-0">Prix unitaire</th>
+                                        <td>
+                                            <span th:if="${stock.prixUnitaire != null}" th:text="|${#numbers.formatDecimal(stock.prixUnitaire, 0, 'COMMA', 2, 'POINT')} Ar|">-</span>
+                                            <span th:if="${stock.prixUnitaire == null}" class="text-muted">-</span>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted ps-0">Valeur stock</th>
+                                        <td>
+                                            <span th:if="${stock.valeurStock != null}" th:text="|${#numbers.formatDecimal(stock.valeurStock, 0, 'COMMA', 2, 'POINT')} Ar|">-</span>
+                                            <span th:if="${stock.valeurStock == null}" class="text-muted">-</span>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Carte quantites -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <div class="card h-100 border-primary">
+                            <div class="card-body text-center">
+                                <h3 class="text-primary mb-1" th:text="${stock.quantite}">0</h3>
+                                <p class="text-muted mb-0">Quantite totale</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card h-100 border-success">
+                            <div class="card-body text-center">
+                                <h3 class="text-success mb-1" th:text="${stock.quantiteDisponible}">0</h3>
+                                <p class="text-muted mb-0">Disponible</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card h-100 border-info">
+                            <div class="card-body text-center">
+                                <h3 class="text-info mb-1" th:text="${stock.quantiteReservee != null} ? ${stock.quantiteReservee} : 0">0</h3>
+                                <p class="text-muted mb-0">Reserve</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mouvements de stock -->
+                <div class="card">
+                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0">Historique des mouvements</h6>
+                        <a th:href="@{/mouvements/historique/stock/{id}(id=${stock.id})}" class="btn btn-outline-primary btn-sm">
+                            Voir tout
+                        </a>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Reference</th>
+                                        <th>Type</th>
+                                        <th class="text-center">Quantite</th>
+                                        <th>Utilisateur</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="mvt : ${mouvements}">
+                                        <td th:text="${#temporals.format(mvt.dateCreation, 'dd/MM/yyyy HH:mm')}">-</td>
+                                        <td>
+                                            <span class="fw-medium" th:text="${mvt.reference}">-</span>
+                                        </td>
+                                        <td>
+                                            <span class="badge" 
+                                                  th:classappend="${mvt.typeLibelle == 'ENTREE'} ? 'bg-success' : (${mvt.typeLibelle == 'SORTIE'} ? 'bg-danger' : 'bg-info')"
+                                                  th:text="${mvt.typeLibelle}">-</span>
+                                        </td>
+                                        <td class="text-center">
+                                            <span th:classappend="${mvt.typeLibelle == 'ENTREE'} ? 'text-success' : (${mvt.typeLibelle == 'SORTIE'} ? 'text-danger' : '')"
+                                                  th:text="${mvt.quantite}">0</span>
+                                        </td>
+                                        <td th:text="${mvt.utilisateurNom}">-</td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(mouvements)}">
+                                        <td colspan="5" class="text-center py-4">
+                                            <i class="bi bi-inbox display-6 text-muted"></i>
+                                            <p class="text-muted mb-0">Aucun mouvement enregistre</p>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panneau lateral -->
+            <div class="col-lg-4">
+                <!-- Actions rapides -->
+                <div class="card mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Actions</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <a th:href="@{/mouvements/entree(stockId=${stock.id})}" class="btn btn-success">
+                                <i class="bi bi-box-arrow-in-down me-1"></i> Entree de stock
+                            </a>
+                            <a th:href="@{/mouvements/sortie(stockId=${stock.id})}" class="btn btn-warning">
+                                <i class="bi bi-box-arrow-up me-1"></i> Sortie de stock
+                            </a>
+                            <a th:href="@{/mouvements/ajustement(stockId=${stock.id})}" class="btn btn-info">
+                                <i class="bi bi-sliders me-1"></i> Ajustement
+                            </a>
+                            <hr class="my-2">
+                            <a th:href="@{/reservations/new(stockId=${stock.id})}" class="btn btn-outline-primary">
+                                <i class="bi bi-bookmark me-1"></i> Reserver
+                            </a>
+                            <a th:href="@{/transferts/new(stockId=${stock.id})}" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left-right me-1"></i> Transferer
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Alertes -->
+                <div class="card mb-4" th:if="${stock.dateDlc != null and stock.dateDlc.isBefore(T(java.time.LocalDate).now().plusDays(30))}">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Alertes</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-danger mb-2" th:if="${stock.dateDlc != null and stock.dateDlc.isBefore(T(java.time.LocalDate).now())}">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
+                            <strong>Stock expire</strong>
+                            <p class="mb-0 small">La date limite de consommation est depassee.</p>
+                        </div>
+                        <div class="alert alert-warning mb-0" th:if="${stock.dateDlc != null and !stock.dateDlc.isBefore(T(java.time.LocalDate).now()) and stock.dateDlc.isBefore(T(java.time.LocalDate).now().plusDays(30))}">
+                            <i class="bi bi-clock-history me-2"></i>
+                            <strong>DLC proche</strong>
+                            <p class="mb-0 small">Le stock expire bientot, planifiez son utilisation.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reservations actives -->
+                <div class="card" th:if="${reservations != null and !reservations.isEmpty()}">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Reservations actives</h6>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="list-group list-group-flush">
+                            <div class="list-group-item" th:each="res : ${reservations}">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <span class="fw-medium" th:text="${res.reference}">-</span>
+                                        <small class="d-block text-muted" th:text="${res.utilisateurNom}"></small>
+                                    </div>
+                                    <span class="badge bg-info" th:text="${res.quantiteReservee}">0</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Gestion des Stocks</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <!-- En-tete avec statistiques -->
+        <div class="page-header mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <h4 class="page-title mb-0">Gestion des Stocks</h4>
+                    <p class="text-muted mb-0">Vue temps reel de votre inventaire</p>
+                </div>
+                <div class="col-md-6 text-end">
+                    <a th:href="@{/stocks/new}" class="btn btn-primary">
+                        <i class="bi bi-plus-lg me-1"></i> Nouveau stock
+                    </a>
+                    <a th:href="@{/stocks/dashboard}" class="btn btn-outline-primary ms-2">
+                        <i class="bi bi-graph-up me-1"></i> Tableau de bord
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cartes statistiques -->
+        <div class="row g-3 mb-4" th:if="${statistiques != null}">
+            <div class="col-md-2 col-6">
+                <div class="stat-card card h-100">
+                    <div class="card-body text-center">
+                        <div class="stat-icon bg-primary-light text-primary mx-auto mb-2">
+                            <i class="bi bi-boxes"></i>
+                        </div>
+                        <h3 class="stat-value" th:text="${statistiques.totalStocks}">0</h3>
+                        <p class="stat-label text-muted mb-0">Total Stocks</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2 col-6">
+                <div class="stat-card card h-100">
+                    <div class="card-body text-center">
+                        <div class="stat-icon bg-success-light text-success mx-auto mb-2">
+                            <i class="bi bi-check-circle"></i>
+                        </div>
+                        <h3 class="stat-value" th:text="${statistiques.stocksDisponibles}">0</h3>
+                        <p class="stat-label text-muted mb-0">Disponibles</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2 col-6">
+                <div class="stat-card card h-100">
+                    <div class="card-body text-center">
+                        <div class="stat-icon bg-info-light text-info mx-auto mb-2">
+                            <i class="bi bi-bookmark"></i>
+                        </div>
+                        <h3 class="stat-value" th:text="${statistiques.stocksReserves}">0</h3>
+                        <p class="stat-label text-muted mb-0">Reserves</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2 col-6">
+                <div class="stat-card card h-100">
+                    <div class="card-body text-center">
+                        <div class="stat-icon bg-danger-light text-danger mx-auto mb-2">
+                            <i class="bi bi-exclamation-triangle"></i>
+                        </div>
+                        <h3 class="stat-value" th:text="${statistiques.stocksExpires}">0</h3>
+                        <p class="stat-label text-muted mb-0">Expires</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2 col-6">
+                <div class="stat-card card h-100">
+                    <div class="card-body text-center">
+                        <div class="stat-icon bg-warning-light text-warning mx-auto mb-2">
+                            <i class="bi bi-clock-history"></i>
+                        </div>
+                        <h3 class="stat-value" th:text="${statistiques.stocksProcheDlc}">0</h3>
+                        <p class="stat-label text-muted mb-0">Proche DLC</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2 col-6">
+                <div class="stat-card card h-100">
+                    <div class="card-body text-center">
+                        <div class="stat-icon bg-secondary-light text-secondary mx-auto mb-2">
+                            <i class="bi bi-arrow-down-circle"></i>
+                        </div>
+                        <h3 class="stat-value" th:text="${statistiques.stocksBas}">0</h3>
+                        <p class="stat-label text-muted mb-0">Stock Bas</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filtres -->
+        <div class="card filter-card mb-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0">
+                    <i class="bi bi-funnel me-2"></i>Filtres de recherche
+                </h6>
+            </div>
+            <div class="card-body">
+                <form th:action="@{/stocks}" method="get" class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Produit</label>
+                        <select name="produitId" class="form-select">
+                            <option value="">Tous les produits</option>
+                            <option th:each="p : ${produits}" th:value="${p.id}" th:text="${p.libelle}"
+                                    th:selected="${filter?.produitId == p.id}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Depot</label>
+                        <select name="depotId" class="form-select" id="depotFilter">
+                            <option value="">Tous les depots</option>
+                            <option th:each="d : ${depots}" th:value="${d.id}" th:text="${d.nom}"
+                                    th:selected="${filter?.depotId == d.id}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Emplacement</label>
+                        <select name="emplacementId" class="form-select" id="emplacementFilter">
+                            <option value="">Tous les emplacements</option>
+                            <option th:each="e : ${emplacements}" th:value="${e.id}" th:text="${e.code}"
+                                    th:selected="${filter?.emplacementId == e.id}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Code Lot</label>
+                        <input type="text" name="codeLot" class="form-control" placeholder="Rechercher..."
+                               th:value="${filter?.codeLot}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Statut</label>
+                        <select name="statut" class="form-select">
+                            <option value="">Tous les statuts</option>
+                            <option value="DISPONIBLE" th:selected="${filter?.statut == 'DISPONIBLE'}">Disponible</option>
+                            <option value="RESERVE" th:selected="${filter?.statut == 'RESERVE'}">Reserve</option>
+                            <option value="EXPIRE" th:selected="${filter?.statut == 'EXPIRE'}">Expire</option>
+                            <option value="BLOQUE" th:selected="${filter?.statut == 'BLOQUE'}">Bloque</option>
+                        </select>
+                    </div>
+                    <div class="col-md-9">
+                        <label class="form-label d-block">Filtres rapides</label>
+                        <div class="btn-group" role="group">
+                            <input type="checkbox" class="btn-check quick-filter" id="stockDisponible" name="stockDisponible" 
+                                   th:checked="${filter?.stockDisponible}">
+                            <label class="btn btn-outline-success btn-sm" for="stockDisponible">Disponible</label>
+
+                            <input type="checkbox" class="btn-check quick-filter" id="stockReserve" name="stockReserve"
+                                   th:checked="${filter?.stockReserve}">
+                            <label class="btn btn-outline-info btn-sm" for="stockReserve">Reserve</label>
+
+                            <input type="checkbox" class="btn-check quick-filter" id="stockExpire" name="stockExpire"
+                                   th:checked="${filter?.stockExpire}">
+                            <label class="btn btn-outline-danger btn-sm" for="stockExpire">Expire</label>
+
+                            <input type="checkbox" class="btn-check quick-filter" id="stockProcheDlc" name="stockProcheDlc"
+                                   th:checked="${filter?.stockProcheDlc}">
+                            <label class="btn btn-outline-warning btn-sm" for="stockProcheDlc">Proche DLC</label>
+
+                            <input type="checkbox" class="btn-check quick-filter" id="stockBas" name="stockBas"
+                                   th:checked="${filter?.stockBas}">
+                            <label class="btn btn-outline-secondary btn-sm" for="stockBas">Stock Bas</label>
+
+                            <input type="checkbox" class="btn-check quick-filter" id="stockBloque" name="stockBloque"
+                                   th:checked="${filter?.stockBloque}">
+                            <label class="btn btn-outline-dark btn-sm" for="stockBloque">Bloqué</label>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-search me-1"></i> Rechercher
+                        </button>
+                        <a th:href="@{/stocks}" class="btn btn-outline-secondary ms-2">
+                            <i class="bi bi-x-lg me-1"></i> Reinitialiser
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Tableau des stocks -->
+        <div class="card">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h6 class="mb-0">Liste des stocks</h6>
+                <div>
+                    <form th:action="@{/stocks/bloquer-expires}" method="post" class="d-inline">
+                        <button type="submit" class="btn btn-outline-danger btn-sm" 
+                                onclick="return confirm('Bloquer tous les stocks expires ?')">
+                            <i class="bi bi-lock me-1"></i> Bloquer expires
+                        </button>
+                    </form>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Code Lot</th>
+                                <th>Produit</th>
+                                <th>Emplacement</th>
+                                <th class="text-center">Quantite</th>
+                                <th class="text-center">Disponible</th>
+                                <th class="text-center">Reserve</th>
+                                <th>DLC</th>
+                                <th>Statut</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="stock : ${stocks}" th:class="${stock.expire ? 'table-danger' : (stock.procheDlc ? 'table-warning' : (stock.stockCritique ? 'table-danger-light' : (stock.stockBas ? 'table-warning-light' : '')))}">
+                                <td>
+                                    <span class="fw-medium" th:text="${stock.codeLot}">-</span>
+                                    <small class="d-block text-muted" th:if="${stock.numeroLot}" th:text="'Lot: ' + ${stock.numeroLot}"></small>
+                                </td>
+                                <td>
+                                    <span th:text="${stock.produitLibelle}">-</span>
+                                    <small class="d-block text-muted" th:text="${stock.produitCode}"></small>
+                                </td>
+                                <td>
+                                    <span th:if="${stock.emplacementCode}" th:text="${stock.emplacementCode}">-</span>
+                                    <small class="d-block text-muted" th:if="${stock.depotNom}" th:text="${stock.depotNom}"></small>
+                                    <span th:if="${stock.emplacementCode == null}" class="text-muted">Non assigne</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="fw-bold" th:text="${stock.quantite}">0</span>
+                                    <small class="text-muted" th:if="${stock.uniteLibelle}" th:text="${stock.uniteLibelle}"></small>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-success" th:text="${stock.quantiteDisponible}">0</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-info" th:if="${stock.quantiteReservee > 0}" th:text="${stock.quantiteReservee}">0</span>
+                                    <span th:if="${stock.quantiteReservee == null or stock.quantiteReservee == 0}">-</span>
+                                </td>
+                                <td>
+                                    <span th:if="${stock.dateDlc}" th:text="${#temporals.format(stock.dateDlc, 'dd/MM/yyyy')}">-</span>
+                                    <span th:if="${stock.dateDlc == null}" class="text-muted">-</span>
+                                    <span th:if="${stock.expire}" class="badge bg-danger ms-1">Expire</span>
+                                    <span th:if="${stock.procheDlc and !stock.expire}" class="badge bg-warning ms-1">Proche</span>
+                                </td>
+                                <td>
+                                    <span class="badge" 
+                                          th:classappend="${stock.statut == 'DISPONIBLE'} ? 'bg-success' : (${stock.statut == 'RESERVE'} ? 'bg-info' : (${stock.statut == 'BLOQUE'} ? 'bg-danger' : 'bg-secondary'))"
+                                          th:text="${stock.statut}">-</span>
+                                </td>
+                                <td class="text-end">
+                                    <div class="btn-group btn-group-sm">
+                                        <a th:href="@{/stocks/view/{id}(id=${stock.id})}" class="btn btn-outline-primary" title="Voir">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <a th:href="@{/stocks/edit/{id}(id=${stock.id})}" class="btn btn-outline-warning" title="Modifier">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <a th:href="@{/stocks/delete/{id}(id=${stock.id})}" class="btn btn-outline-danger" title="Supprimer"
+                                           onclick="return confirm('Confirmer la suppression ?')">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(stocks)}">
+                                <td colspan="9" class="text-center py-5">
+                                    <div class="empty-state">
+                                        <i class="bi bi-inbox display-4 text-muted"></i>
+                                        <p class="text-muted mt-2 mb-0">Aucun stock trouve</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <th:block layout:fragment="scripts">
+    <script th:inline="javascript">
+        // Auto-submit pour les filtres rapides
+        document.querySelectorAll('.quick-filter').forEach(function(checkbox) {
+            checkbox.addEventListener('change', function() {
+                this.closest('form').submit();
+            });
+        });
+
+        // Chargement dynamique des emplacements selon le depot
+        document.getElementById('depotFilter')?.addEventListener('change', function() {
+            const depotId = this.value;
+            const emplacementSelect = document.getElementById('emplacementFilter');
+            
+            if (depotId) {
+                fetch('/stocks/api/emplacements/' + depotId)
+                    .then(response => response.json())
+                    .then(data => {
+                        emplacementSelect.innerHTML = '<option value="">Tous les emplacements</option>';
+                        data.forEach(emp => {
+                            emplacementSelect.innerHTML += `<option value="${emp.id}">${emp.code}</option>`;
+                        });
+                    });
+            } else {
+                emplacementSelect.innerHTML = '<option value="">Tous les emplacements</option>';
+            }
+        });
+    </script>
+    </th:block>
+</body>
+</html>

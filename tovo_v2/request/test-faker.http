@@ -1,0 +1,115 @@
+### ============================================================================
+### API Admin - Génération de données Faker
+### ============================================================================
+
+### Variables
+@baseUrl = http://localhost:8080
+
+### ============================================================================
+### ÉTAPE 1: SE CONNECTER ET OBTENIR LE TOKEN
+### Exécuter d'abord la requête de login dans test-auth.http
+### Puis copier le token ici
+### ============================================================================
+@adminToken = Bearer eyJhbGciOiJIUzUxMiJ9.eyJyb2xlcyI6WyJBRE1JTiJdLCJzdWIiOiJhZG1pbkBnZXN0aW9uLXN0b2NrLmxvY2FsIiwiaWF0IjoxNzY4ODI5OTcxLCJleHAiOjE3Njg5MTYzNzF9.Onj1b8pg5vlZ6_o5nWiScJDW-ST1OqgSlMRHSc7ZiFAYef7_KYkbdllyhCazO4a-JKFyJxcuzXPszclQzOPWrw
+
+### ============================================================================
+### 1. Health Check - Vérifier que l'API admin fonctionne
+### ============================================================================
+GET {{baseUrl}}/api/admin/health
+Authorization: {{adminToken}}
+
+### ============================================================================
+### 2. Générer TOUTES les données (recommandé)
+### POST /api/admin/generate-data
+### Génère ~368 enregistrements : 
+###   - 8 fournisseurs
+###   - 15 articles  
+###   - 20 clients
+###   - 20 produits
+###   - 40 stocks
+###   - 100 mouvements stock
+###   - 25 demandes achat
+###   - 30 bons commande
+###   - 25 bons réception
+###   - 35 factures proforma
+###   - 50 mouvements caisse
+### ============================================================================
+POST {{baseUrl}}/api/admin/generate-data
+Authorization: {{adminToken}}
+Content-Type: application/json
+
+### ============================================================================
+### 3. Générer des FOURNISSEURS spécifiquement
+### ============================================================================
+POST {{baseUrl}}/api/admin/generate-data/specific?table=fournisseurs&count=10
+Authorization: {{adminToken}}
+
+### ============================================================================
+### 4. Générer des ARTICLES spécifiquement
+### ============================================================================
+POST {{baseUrl}}/api/admin/generate-data/specific?table=articles&count=20
+Authorization: {{adminToken}}
+
+### ============================================================================
+### 5. Générer des CLIENTS spécifiquement
+### ============================================================================
+POST {{baseUrl}}/api/admin/generate-data/specific?table=clients&count=30
+Authorization: {{adminToken}}
+
+### ============================================================================
+### 6. Générer des PRODUITS spécifiquement
+### ============================================================================
+POST {{baseUrl}}/api/admin/generate-data/specific?table=produits&count=25
+Authorization: {{adminToken}}
+
+### ============================================================================
+### 7. Générer des STOCKS spécifiquement
+### ============================================================================
+POST {{baseUrl}}/api/admin/generate-data/specific?table=stocks&count=50
+Authorization: {{adminToken}}
+
+### ============================================================================
+### 8. Générer des MOUVEMENTS DE STOCK spécifiquement
+### ============================================================================
+POST {{baseUrl}}/api/admin/generate-data/specific?table=mouvements_stock&count=100
+Authorization: {{adminToken}}
+
+### ============================================================================
+### 9. Générer des DEMANDES D'ACHAT spécifiquement
+### ============================================================================
+POST {{baseUrl}}/api/admin/generate-data/specific?table=demandes_achat&count=30
+Authorization: {{adminToken}}
+
+### ============================================================================
+### 10. Générer des BONS DE COMMANDE spécifiquement
+### ============================================================================
+POST {{baseUrl}}/api/admin/generate-data/specific?table=bons_commande&count=40
+Authorization: {{adminToken}}
+
+### ============================================================================
+### 11. Générer des BONS DE RÉCEPTION spécifiquement
+### ============================================================================
+POST {{baseUrl}}/api/admin/generate-data/specific?table=bons_reception&count=30
+Authorization: {{adminToken}}
+
+### ============================================================================
+### 12. Générer des FACTURES PROFORMA spécifiquement
+### ============================================================================
+POST {{baseUrl}}/api/admin/generate-data/specific?table=factures_proforma&count=40
+Authorization: {{adminToken}}
+
+### ============================================================================
+### 13. Générer des MOUVEMENTS CAISSE spécifiquement
+### ============================================================================
+POST {{baseUrl}}/api/admin/generate-data/specific?table=mouvements_caisse&count=60
+Authorization: {{adminToken}}
+
+### ============================================================================
+### NOTES D'UTILISATION
+### ============================================================================
+### 1. Remplacer {{adminToken}} par un vrai token JWT d'admin
+### 2. Assurez-vous que data-reel.sql est chargé avant
+### 3. L'endpoint principal (generate-data) est le plus simple
+### 4. Les endpoints spécifiques permettent de générer table par table
+### 5. Respecter l'ordre des dépendances (FK) si génération manuelle
+### ============================================================================

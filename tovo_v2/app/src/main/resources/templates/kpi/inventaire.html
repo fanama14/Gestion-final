@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+
+<head>
+    <title>Dashboard Inventaire - KPI</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+<div layout:fragment="content">
+    <div class="container-fluid">
+        <!-- En-tête -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-clipboard-list me-2"></i>Dashboard Inventaire
+            </h1>
+            <div class="d-flex">
+                <a href="/kpi" class="btn btn-outline-secondary me-2">
+                    <i class="fas fa-arrow-left"></i> Retour
+                </a>
+                <form class="d-flex" method="get">
+                    <select name="mois" class="form-select" onchange="this.form.submit()">
+                        <option value="3" th:selected="${periode == 3}">3 mois</option>
+                        <option value="6" th:selected="${periode == 6}">6 mois</option>
+                        <option value="12" th:selected="${periode == 12}">12 mois</option>
+                    </select>
+                </form>
+            </div>
+        </div>
+
+        <!-- KPIs Cards -->
+        <div class="row mb-4">
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-primary shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                    Campagnes Actives</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                    <span th:text="${campagnesActives}">0</span>
+                                </div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-tasks fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-success shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                    Campagnes Terminées</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                    <span th:text="${campagnesTerminees}">0</span>
+                                </div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-check-circle fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-warning shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                    Écarts En Attente</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                    <span th:text="${ecartsEnAttente}">0</span>
+                                </div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-hourglass-half fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-danger shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">
+                                    Valeur Totale Écarts</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                    <span th:text="${#numbers.formatDecimal(valeurTotaleEcarts, 0, 'COMMA', 0, 'POINT')}">0</span> Ar
+                                </div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-balance-scale fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Graphiques Ligne 1 -->
+        <div class="row">
+            <!-- Avancement Campagnes -->
+            <div class="col-xl-8 col-lg-7">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-chart-bar me-2"></i>Avancement des Campagnes d'Inventaire
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="campagnesChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Répartition Écarts par Statut -->
+            <div class="col-xl-4 col-lg-5">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-chart-pie me-2"></i>Écarts par Statut
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="ecartsStatutChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tables -->
+        <div class="row">
+            <!-- Détail Campagnes -->
+            <div class="col-xl-6 col-lg-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-list me-2"></i>Détail des Campagnes
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-sm">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Campagne</th>
+                                        <th>Statut</th>
+                                        <th>Zones Total</th>
+                                        <th>Zones Comptées</th>
+                                        <th>Avancement</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="c : ${campagnes}">
+                                        <td th:text="${c.campagne}">Campagne</td>
+                                        <td>
+                                            <span th:class="${c.statut == 'TERMINÉE' ? 'badge bg-success' : 
+                                                             (c.statut == 'EN_COURS' ? 'badge bg-primary' : 'badge bg-secondary')}"
+                                                  th:text="${c.statut}">Statut</span>
+                                        </td>
+                                        <td th:text="${c.depotsCibles}">0</td>
+                                        <td th:text="${c.comptagesRealises}">0</td>
+                                        <td>
+                                            <div class="progress" style="height: 20px;">
+                                                <div class="progress-bar" role="progressbar" 
+                                                     th:style="'width: ' + ${c.tauxCompletionPct} + '%'"
+                                                     th:class="${c.tauxCompletionPct != null && c.tauxCompletionPct.compareTo(T(java.math.BigDecimal).valueOf(100L)) >= 0 ? 'bg-success' : 
+                                                                (c.tauxCompletionPct != null && c.tauxCompletionPct.compareTo(T(java.math.BigDecimal).valueOf(50L)) >= 0 ? 'bg-primary' : 'bg-warning')}"
+                                                     th:text="${c.tauxCompletionPct != null ? #numbers.formatDecimal(c.tauxCompletionPct, 0, 'COMMA', 0, 'POINT') + '%' : '0%'}">0%</div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(campagnes)}">
+                                        <td colspan="5" class="text-center text-muted">Aucune campagne</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Écarts par Campagne -->
+            <div class="col-xl-6 col-lg-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-warning">
+                            <i class="fas fa-exclamation-triangle me-2"></i>Écarts par Campagne
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-sm">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Campagne</th>
+                                        <th>Nb Écarts</th>
+                                        <th>Écart Quantité</th>
+                                        <th>Valeur Abs.</th>
+                                        <th>Taux</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="e : ${ecartsCampagne}">
+                                        <td th:text="${e.campagne}">Campagne</td>
+                                        <td th:text="${e.nombreEcarts}">0</td>
+                                        <td th:text="${#numbers.formatDecimal(e.ecartTotalQuantite, 0, 'COMMA', 0, 'POINT')}">0</td>
+                                        <td th:text="${#numbers.formatDecimal(e.ecartTotalValeur, 0, 'COMMA', 2, 'POINT')} + ' Ar'">0 Ar</td>
+                                        <td>
+                                            <span th:class="${e.tauxEcartPct != null && e.tauxEcartPct.compareTo(T(java.math.BigDecimal).valueOf(5L)) > 0 ? 'badge bg-danger' : (e.tauxEcartPct != null && e.tauxEcartPct.compareTo(T(java.math.BigDecimal).valueOf(2L)) > 0 ? 'badge bg-warning' : 'badge bg-success')}"
+                                                  th:text="${e.tauxEcartPct != null ? #numbers.formatDecimal(e.tauxEcartPct, 0, 'COMMA', 1, 'POINT') + '%' : '-'}">0%</span>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(ecartsCampagne)}">
+                                        <td colspan="5" class="text-center text-muted">Aucun écart enregistré</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Détail Écarts par Statut -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-clipboard-check me-2"></i>Suivi des Écarts par Statut de Traitement
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-bordered">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Statut</th>
+                                        <th>Nombre Écarts</th>
+                                        <th>Valeur Totale</th>
+                                        <th>Progression</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="e : ${ecartsStatut}">
+                                        <td>
+                                            <span th:class="${e.statutEcart == 'VALIDÉ' ? 'badge bg-success' : 
+                                                             (e.statutEcart == 'REJETÉ' ? 'badge bg-danger' : 
+                                                             (e.statutEcart == 'EN_COURS' ? 'badge bg-primary' : 'badge bg-warning'))}"
+                                                  th:text="${e.statutEcart}">Statut</span>
+                                        </td>
+                                        <td th:text="${e.nombreEcarts}">0</td>
+                                        <td th:text="${#numbers.formatDecimal(e.ecartTotalValeur, 0, 'COMMA', 2, 'POINT')} + ' Ar'">0 Ar</td>
+                                        <td style="width: 40%;">
+                                            <div class="progress" style="height: 25px;">
+                                                   <div class="progress-bar" role="progressbar"
+                                                       th:style="|width: ${e.nombreEcarts != null and e.nombreEcarts > 0 ? ((e.ajustementsApprouves != null ? e.ajustementsApprouves : 0) * 100 / e.nombreEcarts) : 0}%|"
+                                                       th:class="${e.statutEcart == 'VALIDÉ' ? 'bg-success' : 
+                                                                (e.statutEcart == 'REJETÉ' ? 'bg-danger' : 
+                                                                (e.statutEcart == 'EN_COURS' ? 'bg-primary' : 'bg-warning'))}"
+                                                       th:text="${e.nombreEcarts != null and e.nombreEcarts > 0 ? ((e.ajustementsApprouves != null ? e.ajustementsApprouves * 100 / e.nombreEcarts : 0) + '% (' + e.nombreEcarts + ')') : '-'}">0%</div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(ecartsStatut)}">
+                                        <td colspan="4" class="text-center text-muted">Aucun écart</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Scripts Chart.js -->
+<th:block layout:fragment="scripts">
+<script th:inline="javascript">
+    const campagnesData = /*[[${campagnes}]]*/ [];
+    const ecartsStatutData = /*[[${ecartsStatut}]]*/ [];
+    const ecartsCampagne = /*[[${ecartsCampagne}]]*/ [];
+
+    // Debug: show raw server data
+    console.log('inventaire - raw data', { campagnesData, ecartsStatutData, ecartsCampagne });
+
+    // deep clone to avoid Chart.js mutating original arrays
+    const deepClone = v => {
+        try { return typeof structuredClone === 'function' ? structuredClone(v) : JSON.parse(JSON.stringify(v)); }
+        catch (e) { return Array.isArray(v) ? v.slice() : v; }
+    };
+
+    // Graphique Avancement Campagnes (guarded + debug)
+    const campagnesEl = document.getElementById('campagnesChart');
+    if (Array.isArray(campagnesData) && campagnesData.length > 0) {
+        const campClone = deepClone(campagnesData);
+        console.log('campagnesChart - prepared', { campClone });
+        new Chart(campagnesEl, {
+            type: 'bar',
+            data: {
+                labels: campClone.map(c => c.campagne || 'N/A'),
+                datasets: [
+                    {
+                        label: 'Zones Comptées',
+                        data: campClone.map(c => c.comptagesRealises || 0),
+                        backgroundColor: '#1cc88a'
+                    },
+                    {
+                        label: 'Zones Restantes',
+                        data: campClone.map(c => (c.depotsCibles || 0) - (c.comptagesRealises || 0)),
+                        backgroundColor: '#e74a3b'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'top' }
+                },
+                scales: {
+                    x: { stacked: true },
+                    y: { stacked: true, beginAtZero: true }
+                }
+            }
+        });
+    } else {
+        console.warn('No campagnes data for campagnesChart');
+        if (campagnesEl) campagnesEl.style.opacity = 0.5;
+    }
+
+    // Couleurs par statut écart
+    const statutColors = {
+        'DÉTECTÉ': '#e74a3b',
+        'JUSTIFIÉ': '#f6c23e',
+        'RÉSOLU': '#1cc88a',
+        'VALIDÉ': '#1cc88a',
+        'EN_COURS': '#4e73df',
+        'EN_ATTENTE': '#f6c23e',
+        'REJETÉ': '#e74a3b'
+    };
+
+    // Graphique Écarts par Statut (guarded + debug)
+    const ecartsEl = document.getElementById('ecartsStatutChart');
+    if (Array.isArray(ecartsStatutData) && ecartsStatutData.length > 0) {
+        const ecartsClone = deepClone(ecartsStatutData);
+        console.log('ecartsStatutChart - prepared', { ecartsClone });
+        // fallback palette used when statutColors lookup doesn't match (e.g. accents/variants)
+        const fallbackPalette = ['#e74a3b', '#f6c23e', '#1cc88a', '#4e73df', '#36A2EB', '#FF6384'];
+
+        new Chart(ecartsEl, {
+            type: 'doughnut',
+            data: {
+                labels: ecartsClone.map(e => e.statutEcart || 'N/A'),
+                datasets: [{
+                    data: ecartsClone.map(e => e.nombreEcarts || 0),
+                    backgroundColor: ecartsClone.map((e, i) => {
+                        const key = e && e.statutEcart ? e.statutEcart : '';
+                        return statutColors[key] || fallbackPalette[i % fallbackPalette.length];
+                    }),
+                    borderColor: '#ffffff',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' }
+                }
+            }
+        });
+    } else {
+        console.warn('No ecartsStatut data for ecartsStatutChart');
+        if (ecartsEl) ecartsEl.style.opacity = 0.5;
+    }
+</script>
+</th:block>
+
+</body>
+</html>

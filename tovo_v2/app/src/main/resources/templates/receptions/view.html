@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Détail du bon de réception</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4><i class="bi bi-inbox-fill"></i> Bon de réception #<span th:text="${reception.id}"></span></h4>
+            <a th:href="@{/receptions}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Retour
+            </a>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title">Informations générales</h5>
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>Date de création:</strong> 
+                            <span th:text="${#temporals.format(reception.dateCreation, 'dd/MM/yyyy')}"></span>
+                        </p>
+                        <p><strong>Statut:</strong>
+                            <span class="badge" 
+                                  th:classappend="${reception.statut == 'Validé' ? 'bg-success' : (reception.statut == 'Refusé' ? 'bg-danger' : 'bg-warning')}"
+                                  th:text="${reception.statut}"></span>
+                        </p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Bon de commande:</strong> 
+                            <a th:href="@{/bons-commande/view/{id}(id=${reception.bonCommande.id})}" 
+                               th:text="'BC-' + ${reception.bonCommande.id}"></a>
+                        </p>
+                        <p><strong>Fournisseur:</strong> 
+                            <span th:text="${reception.bonCommande.fournisseur?.libelle}"></span>
+                        </p>
+                        <p><strong>Réceptionné par:</strong> 
+                            <span th:text="${reception.utilisateur?.nom}"></span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4" th:if="${ecarts != null && !ecarts.empty}">
+            <div class="card-body">
+                <h5 class="card-title text-warning">
+                    <i class="bi bi-exclamation-triangle"></i> Écarts détectés
+                </h5>
+                <ul>
+                    <li th:each="ecart : ${ecarts}" th:text="${ecart}" class="text-danger"></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title">Détail des articles reçus</h5>
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Article</th>
+                            <th>Quantité reçue</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="detail : ${reception.details}">
+                            <td th:text="${detail.article?.libelle}"></td>
+                            <td th:text="${detail.quantite}"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2" th:if="${reception.statut == 'En attente'}">
+            <form th:action="@{/receptions/valider/{id}(id=${reception.id})}" method="post">
+                <button type="submit" class="btn btn-success" 
+                        onclick="return confirm('Confirmer la validation ? Cela créera les mouvements de stock.')">
+                    <i class="bi bi-check-lg"></i> Valider la réception
+                </button>
+            </form>
+            <a th:href="@{/receptions/edit/{id}(id=${reception.id})}" class="btn btn-warning">
+                <i class="bi bi-pencil"></i> Modifier
+            </a>
+        </div>
+    </div>
+</body>
+</html>

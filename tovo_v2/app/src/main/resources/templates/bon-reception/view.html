@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Détail Bon de Réception</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="fas fa-clipboard-check me-2"></i>
+            Bon de Réception #[[${bonReception.id}]]
+        </h2>
+        <a th:href="@{/bon-reception}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left me-1"></i> Retour
+        </a>
+    </div>
+
+    <!-- Alerte Écarts détectés -->
+    <div th:if="${ecarts != null and !#lists.isEmpty(ecarts)}" class="alert alert-warning mb-4">
+        <h5><i class="fas fa-exclamation-triangle me-2"></i>Écarts détectés</h5>
+        <ul class="mb-0">
+            <li th:each="ecart : ${ecarts}">
+                <strong th:text="${ecart.articleLibelle}"></strong>: 
+                Commandé <span th:text="${ecart.quantiteCommandee}"></span>,
+                Reçu <span th:text="${ecart.quantiteRecue}"></span>
+                <span th:classappend="${ecart.type == 'SURPLUS' ? 'text-warning' : 'text-danger'}"
+                      th:text="'(Écart: ' + ${ecart.ecart} + ' - ' + ${ecart.type} + ')'"></span>
+            </li>
+        </ul>
+    </div>
+
+    <!-- Informations générales -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Informations</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-borderless mb-0">
+                        <tr>
+                            <td class="fw-bold">N° Réception:</td>
+                            <td>BR-[[${bonReception.id}]]</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-bold">Date:</td>
+                            <td th:text="${#temporals.format(bonReception.dateCreation, 'dd/MM/yyyy')}"></td>
+                        </tr>
+                        <tr>
+                            <td class="fw-bold">Bon de Commande:</td>
+                            <td>
+                                <a th:href="@{/bons-commande/view/{id}(id=${bonReception.bonCommande.id})}"
+                                   class="text-decoration-none">
+                                    BC-[[${bonReception.bonCommande.id}]]
+                                </a>
+                                <span th:if="${bonReception.bonCommande.bonCommandeParent != null}" class="badge bg-info ms-1">
+                                    Correctif
+                                </span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="fw-bold">Réceptionné par:</td>
+                            <td th:text="${bonReception.utilisateur.nom}"></td>
+                        </tr>
+                        <tr>
+                            <td class="fw-bold">Statut:</td>
+                            <td>
+                                <span th:if="${bonReception.statut == 'En attente'}" class="badge bg-warning text-dark">
+                                    En attente
+                                </span>
+                                <span th:if="${bonReception.statut == 'Préparé'}" class="badge bg-info">
+                                    Préparé
+                                </span>
+                                <span th:if="${bonReception.statut == 'Contesté'}" class="badge bg-danger">
+                                    Contesté
+                                </span>
+                                <span th:if="${bonReception.statut == 'Validé'}" class="badge bg-success">
+                                    Validé
+                                </span>
+                                <span th:if="${bonReception.statut == 'Annulé'}" class="badge bg-dark">
+                                    Annulé
+                                </span>
+                            </td>
+                        </tr>
+                        <tr th:if="${bonReception.dateValidation != null}">
+                            <td class="fw-bold">Date validation:</td>
+                            <td th:text="${#temporals.format(bonReception.dateValidation, 'dd/MM/yyyy HH:mm')}"></td>
+                        </tr>
+                        <tr th:if="${bonReception.utilisateurValidation != null}">
+                            <td class="fw-bold">Validé par:</td>
+                            <td th:text="${bonReception.utilisateurValidation.nom}"></td>
+                        </tr>
+                        <tr th:if="${bonReception.commentaireLitige != null}">
+                            <td class="fw-bold">Commentaire litige:</td>
+                            <td class="text-danger" th:text="${bonReception.commentaireLitige}"></td>
+                        </tr>
+                        <tr th:if="${bonReception.raisonAnnulation != null}">
+                            <td class="fw-bold">Raison annulation:</td>
+                            <td class="text-dark" th:text="${bonReception.raisonAnnulation}"></td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Résumé</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <div class="border rounded p-3 bg-light">
+                                <h3 class="text-primary mb-0" th:text="${#lists.size(bonReception.details)}">0</h3>
+                                <small class="text-muted">Lignes</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="border rounded p-3 bg-light">
+                                <h3 class="text-success mb-0" th:text="${#aggregates.sum(bonReception.details.![quantite])}">0</h3>
+                                <small class="text-muted">Qté Reçue</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="border rounded p-3 bg-light">
+                                <h3 class="text-info mb-0" th:text="${#numbers.formatDecimal(bonReception.bonCommande.montant, 0, 'DEFAULT', 0, 'DEFAULT')} + ' Ar'"></h3>
+                                <small class="text-muted">Valeur</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div th:if="${bonReception.statut == 'Validé'}" class="alert alert-success mt-3 mb-0">
+                        <i class="fas fa-check-circle me-2"></i>
+                        <strong>Réception validée</strong><br>
+                        Les lots et stocks ont été créés automatiquement.
+                    </div>
+                    <div th:if="${bonReception.statut == 'Contesté'}" class="alert alert-danger mt-3 mb-0">
+                        <i class="fas fa-exclamation-circle me-2"></i>
+                        <strong>Réception contestée</strong><br>
+                        Action requise pour résoudre les écarts détectés.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Détails de la réception -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-light">
+            <h5 class="mb-0"><i class="fas fa-boxes me-2"></i>Détails de la Réception</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Article</th>
+                            <th>Qté Commandée</th>
+                            <th>Qté Reçue</th>
+                            <th>Écart</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="detail, stat : ${bonReception.details}">
+                            <td th:text="${stat.index + 1}"></td>
+                            <td th:text="${detail.article != null ? detail.article.libelle : 'N/A'}"></td>
+                            <td th:text="${detail.quantiteCommandee != null ? detail.quantiteCommandee : detail.quantite}"></td>
+                            <td th:text="${detail.quantiteRecue != null ? detail.quantiteRecue : detail.quantite}"></td>
+                            <td>
+                                <span th:if="${detail.ecart != null and detail.ecart != 0}"
+                                      th:classappend="${detail.ecart > 0 ? 'badge bg-warning text-dark' : 'badge bg-danger'}"
+                                      th:text="${detail.ecart}"></span>
+                                <span th:if="${detail.ecart == null or detail.ecart == 0}"
+                                      class="badge bg-success">0</span>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(bonReception.details)}">
+                            <td colspan="5" class="text-center text-muted py-3">
+                                Aucun détail disponible
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Historique des actions -->
+    <div th:if="${historique != null and !#lists.isEmpty(historique)}" class="card shadow-sm mb-4">
+        <div class="card-header bg-secondary text-white">
+            <h5 class="mb-0"><i class="fas fa-history me-2"></i>Historique des actions</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Utilisateur</th>
+                            <th>Action</th>
+                            <th>Transition</th>
+                            <th>Commentaire</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="hist : ${historique}">
+                            <td th:text="${#temporals.format(hist.dateAction, 'dd/MM/yyyy HH:mm')}"></td>
+                            <td th:text="${hist.utilisateur.nom}"></td>
+                            <td><span class="badge bg-info" th:text="${hist.action}"></span></td>
+                            <td>
+                                <span th:text="${hist.ancienStatut}"></span>
+                                <i class="fas fa-arrow-right mx-1"></i>
+                                <span th:text="${hist.nouveauStatut}"></span>
+                            </td>
+                            <td th:text="${hist.commentaire}"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="d-flex justify-content-end mt-4 gap-2 flex-wrap">
+        <!-- Étape 1: En attente → Préparé (via formulaire) -->
+        <a th:if="${bonReception.statut == 'En attente'}" 
+           th:href="@{/bon-reception/preparer/{id}(id=${bonReception.id})}"
+           class="btn btn-primary">
+            <i class="fas fa-gears me-1"></i> Préparer (Saisir quantités)
+        </a>
+        
+        <!-- Étape 2a: Préparé → Validé (SI PAS D'ÉCART) -->
+        <form th:if="${bonReception.statut == 'Préparé' and (#lists.isEmpty(ecarts))}" 
+              th:action="@{/bon-reception/valider/{id}(id=${bonReception.id})}" 
+              method="post" style="display:inline;">
+            <button type="submit" class="btn btn-success">
+                <i class="fas fa-check me-1"></i> Valider la Réception
+            </button>
+        </form>
+        
+        <!-- Étape 2b: Préparé → Contesté (SI ÉCART DÉTECTÉ) -->
+        <a th:if="${bonReception.statut == 'Préparé' and (!#lists.isEmpty(ecarts))}" 
+           th:href="@{/bon-reception/contester/{id}(id=${bonReception.id})}"
+           class="btn btn-warning">
+            <i class="fas fa-exclamation-triangle me-1"></i> Contester l'écart
+        </a>
+        
+        <!-- Possibilité de valider quand même malgré écarts -->
+        <form th:if="${bonReception.statut == 'Préparé' and (!#lists.isEmpty(ecarts))}" 
+              th:action="@{/bon-reception/valider/{id}(id=${bonReception.id})}" 
+              method="post" style="display:inline;">
+            <button type="submit" class="btn btn-outline-success">
+                <i class="fas fa-check me-1"></i> Valider quand même
+            </button>
+        </form>
+        
+        <!-- Étape 3: Contesté → Options de résolution -->
+        <div th:if="${bonReception.statut == 'Contesté'}" class="btn-group">
+            <!-- Option 1: Accepter avec choix de prix -->
+            <a th:href="@{/bon-reception/accepter-partiel/{id}(id=${bonReception.id})}"
+               class="btn btn-success">
+                <i class="fas fa-check me-1"></i> Accepter quand même
+            </a>
+            
+            <!-- Option 2: Créer BC correctif -->
+            <a th:href="@{/bon-reception/creer-bc-correctif/{id}(id=${bonReception.id})}"
+               class="btn btn-info">
+                <i class="fas fa-file-medical me-1"></i> Créer BC correctif
+            </a>
+            
+            <!-- Option 3: Annuler -->
+            <a th:href="@{/bon-reception/annuler/{id}(id=${bonReception.id})}"
+               class="btn btn-danger">
+                <i class="fas fa-times me-1"></i> Annuler définitivement
+            </a>
+        </div>
+        
+        <!-- Boutons de consultation -->
+        <a th:href="@{/stocks}" class="btn btn-outline-primary">
+            <i class="fas fa-warehouse me-1"></i> Voir les Stocks
+        </a>
+        <a th:href="@{/lots}" class="btn btn-outline-success">
+            <i class="fas fa-cubes me-1"></i> Voir les Lots
+        </a>
+        <a th:href="@{/mouvements}" class="btn btn-outline-info">
+            <i class="fas fa-exchange-alt me-1"></i> Voir les Mouvements
+        </a>
+    </div>
+</div>
+</body>
+</html>

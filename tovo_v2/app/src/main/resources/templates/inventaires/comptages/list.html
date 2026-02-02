@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Comptages</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="bi bi-calculator"></i> Comptages
+            <span th:if="${campagne != null}" th:text="${' - Campagne #' + campagne.id}"></span>
+        </h2>
+        <div>
+            <a th:if="${campagne != null}" 
+               th:href="@{/inventaires/campagnes/{id}(id=${campagne.id})}" 
+               class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Retour à la campagne
+            </a>
+            <a th:unless="${campagne != null}" 
+               th:href="@{/inventaires/campagnes}" 
+               class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Retour
+            </a>
+        </div>
+    </div>
+
+    <div th:if="${campagne != null && campagne.statut.libelle != 'OUVERT'}" class="alert alert-warning">
+        <i class="bi bi-exclamation-triangle"></i> 
+        Cette campagne est <strong th:text="${campagne.statut.libelle}"></strong>. Les comptages ne peuvent plus être modifiés.
+    </div>
+
+    <!-- Vue par campagne (affichage détaillé) -->
+    <div th:if="${campagne != null}">
+        <!-- Comptages à effectuer -->
+        <div class="card mb-4">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0">
+                    <i class="bi bi-hourglass-split"></i> 
+                    Comptages à effectuer 
+                    <span class="badge bg-dark" th:text="${#lists.size(comptagesNonEffectues)}"></span>
+                </h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-striped table-hover">
+                    <thead>
+                        <tr>
+                            <th>Produit</th>
+                            <th>Code lot</th>
+                            <th>Emplacement</th>
+                            <th>Quantité système</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="comptage : ${comptagesNonEffectues}">
+                            <td th:text="${comptage.stock.produit.libelle}"></td>
+                            <td th:text="${comptage.stock.codeLot}"></td>
+                            <td>
+                                <span th:each="es : ${comptage.stock.emplacementStocks}" th:text="${es.emplacement.code}"></span>
+                            </td>
+                            <td th:text="${comptage.quantiteSysteme}"></td>
+                            <td>
+                                <a th:if="${campagne.statut.libelle == 'OUVERT'}"
+                                   th:href="@{/inventaires/comptages/{id}/saisir(id=${comptage.id})}" 
+                                   class="btn btn-sm btn-primary">
+                                    <i class="bi bi-pencil"></i> Saisir
+                                </a>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(comptagesNonEffectues)}">
+                            <td colspan="5" class="text-center text-success">
+                                <i class="bi bi-check-circle"></i> Tous les comptages ont été effectués !
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Comptages effectués -->
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-check-circle"></i> 
+                    Comptages effectués 
+                    <span class="badge bg-light text-dark" th:text="${#lists.size(comptagesEffectues)}"></span>
+                </h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th>Produit</th>
+                        <th>Code lot</th>
+                        <th>Qté système</th>
+                        <th>Qté réelle</th>
+                        <th>Écart</th>
+                        <th>Saisi par</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="comptage : ${comptagesEffectues}"
+                        th:classappend="${comptage.quantiteReelle != comptage.quantiteSysteme ? 'table-warning' : ''}">
+                        <td th:text="${comptage.stock.produit.libelle}"></td>
+                        <td th:text="${comptage.stock.codeLot}"></td>
+                        <td th:text="${comptage.quantiteSysteme}"></td>
+                        <td th:text="${comptage.quantiteReelle}"></td>
+                        <td>
+                            <span th:with="ecart=${comptage.quantiteReelle - comptage.quantiteSysteme}"
+                                  th:classappend="${ecart != 0 ? (ecart > 0 ? 'text-success' : 'text-danger') : ''}"
+                                  th:text="${ecart > 0 ? '+' + ecart : ecart}"></span>
+                        </td>
+                        <td th:text="${comptage.utilisateur.nom}"></td>
+                        <td th:text="${#temporals.format(comptage.dateSaisie, 'dd/MM/yyyy')}"></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(comptagesEffectues)}">
+                        <td colspan="7" class="text-center text-muted">Aucun comptage effectué</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    </div>
+
+    <!-- Vue générale (tous les comptages) -->
+    <div th:if="${campagne == null}">
+        <div class="card">
+            <div class="card-body">
+                <table class="table table-striped table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            <th>Campagne</th>
+                            <th>Produit</th>
+                            <th>Code lot</th>
+                            <th>Qté système</th>
+                            <th>Qté réelle</th>
+                            <th>Status</th>
+                            <th>Saisi par</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="comptage : ${comptages}"
+                            th:classappend="${comptage.quantiteReelle == null ? '' : (comptage.quantiteReelle != comptage.quantiteSysteme ? 'table-warning' : '')}">
+                            <td th:text="${comptage.id}"></td>
+                            <td>
+                                <a th:href="@{/inventaires/campagnes/{id}(id=${comptage.campagne.id})}"
+                                   th:text="${'#' + comptage.campagne.id}"></a>
+                            </td>
+                            <td th:text="${comptage.stock.produit.libelle}"></td>
+                            <td th:text="${comptage.stock.codeLot}"></td>
+                            <td th:text="${comptage.quantiteSysteme}"></td>
+                            <td th:text="${comptage.quantiteReelle != null ? comptage.quantiteReelle : '-'}"></td>
+                            <td>
+                                <span th:if="${comptage.quantiteReelle == null}" class="badge bg-warning text-dark">
+                                    <i class="bi bi-hourglass-split"></i> À effectuer
+                                </span>
+                                <span th:if="${comptage.quantiteReelle != null}" class="badge bg-success">
+                                    <i class="bi bi-check-circle"></i> Effectué
+                                </span>
+                            </td>
+                            <td th:text="${comptage.utilisateur != null ? comptage.utilisateur.nom : '-'}"></td>
+                            <td>
+                                <a th:if="${comptage.quantiteReelle == null}"
+                                   th:href="@{/inventaires/comptages/{id}/saisir(id=${comptage.id})}" 
+                                   class="btn btn-sm btn-primary">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a th:if="${comptage.quantiteReelle != null}"
+                                   th:href="@{/inventaires/comptages/campagne/{id}(id=${comptage.campagne.id})}" 
+                                   class="btn btn-sm btn-info">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(comptages)}">
+                            <td colspan="9" class="text-center text-muted">Aucun comptage trouvé</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

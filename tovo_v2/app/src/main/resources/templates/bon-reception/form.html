@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Nouvelle Réception</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="fas fa-clipboard-check me-2"></i>
+            Nouvelle Réception
+        </h2>
+        <a th:href="@{/bon-reception}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left me-1"></i> Retour
+        </a>
+    </div>
+
+    <!-- Alertes -->
+    <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-triangle me-2"></i>[[${error}]]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- Informations -->
+    <div class="alert alert-info">
+        <i class="fas fa-info-circle me-2"></i>
+        <strong>Création automatique des lots et stocks</strong><br>
+        Lors de la réception, un lot sera automatiquement créé pour chaque ligne avec un numéro unique.
+        Le stock correspondant sera également généré et un mouvement d'entrée enregistré.
+    </div>
+
+    <form th:action="@{/bon-reception}" method="post" th:object="${dto}" id="receptionForm">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-file-alt me-2"></i>Informations Générales</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <label class="form-label">Bon de Commande <span class="text-danger">*</span></label>
+                        <select class="form-select" th:field="*{bonCommandeId}" required id="bonCommandeSelect">
+                            <option value="">-- Sélectionner une commande --</option>
+                            <option th:each="bc : ${bonCommandes}" 
+                                    th:value="${bc.id}" 
+                                    th:text="|BC-${bc.id} - ${bc.fournisseur?.raisonSociale}|"></option>
+                        </select>
+                        <div class="form-text">Commandes validées disponibles pour réception</div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Date Réception</label>
+                        <input type="date" class="form-control" th:value="${#dates.format(#dates.createNow(), 'yyyy-MM-dd')}" disabled>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lignes de réception -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-boxes me-2"></i>Lignes de Réception</h5>
+                <button type="button" class="btn btn-light btn-sm" onclick="ajouterLigne()">
+                    <i class="fas fa-plus me-1"></i> Ajouter Ligne
+                </button>
+            </div>
+            <div class="card-body">
+                <div id="lignesContainer">
+                    <!-- Template de ligne -->
+                    <div class="ligne-reception border rounded p-3 mb-3" data-index="0">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <label class="form-label">Produit <span class="text-danger">*</span></label>
+                                <select class="form-select" name="lignes[0].produitId" required>
+                                    <option value="">-- Sélectionner --</option>
+                                    <option th:each="p : ${produits}" 
+                                            th:value="${p.id}" 
+                                            th:text="|${p.code} - ${p.libelle}|"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Quantité <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" name="lignes[0].quantiteRecue" 
+                                       min="1" required placeholder="0">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Prix Unitaire</label>
+                                <input type="number" class="form-control" name="lignes[0].prixUnitaire" 
+                                       step="0.01" min="0" placeholder="0.00">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Emplacement</label>
+                                <select class="form-select" name="lignes[0].emplacementId">
+                                    <option value="">-- Par défaut --</option>
+                                    <option th:each="e : ${emplacements}" 
+                                            th:value="${e.id}" 
+                                            th:text="|${e.code} (${e.depot?.nom})|"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-1 d-flex align-items-end">
+                                <button type="button" class="btn btn-outline-danger btn-sm" 
+                                        onclick="supprimerLigne(this)" title="Supprimer">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="row mt-3">
+                            <div class="col-md-3">
+                                <label class="form-label">N° Lot (optionnel)</label>
+                                <input type="text" class="form-control" name="lignes[0].numeroLot" 
+                                       placeholder="Auto-généré si vide">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Date Fabrication</label>
+                                <input type="date" class="form-control" name="lignes[0].dateFabrication">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">DLC</label>
+                                <input type="date" class="form-control" name="lignes[0].dateDlc">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">DLUO</label>
+                                <input type="date" class="form-control" name="lignes[0].dateDluo">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+            <a th:href="@{/bon-reception}" class="btn btn-secondary">
+                <i class="fas fa-times me-1"></i> Annuler
+            </a>
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-save me-1"></i> Valider la Réception
+            </button>
+        </div>
+    </form>
+
+    <!-- Réception Rapide -->
+    <div class="card shadow-sm mt-4">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0"><i class="fas fa-bolt me-2"></i>Réception Rapide (Sans Commande)</h5>
+        </div>
+        <div class="card-body">
+            <p class="text-muted mb-3">
+                Permet de créer rapidement un lot et un stock pour un produit sans passer par une commande.
+            </p>
+            <form id="receptionRapideForm">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Produit</label>
+                        <select class="form-select" id="rapide_produitId" required>
+                            <option value="">-- Sélectionner --</option>
+                            <option th:each="p : ${produits}" 
+                                    th:value="${p.id}" 
+                                    th:text="|${p.code} - ${p.libelle}|"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Quantité</label>
+                        <input type="number" class="form-control" id="rapide_quantite" min="1" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Prix Unitaire</label>
+                        <input type="number" class="form-control" id="rapide_prix" step="0.01" min="0">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">DLC</label>
+                        <input type="date" class="form-control" id="rapide_dlc">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Emplacement</label>
+                        <select class="form-select" id="rapide_emplacement">
+                            <option value="">-- Défaut --</option>
+                            <option th:each="e : ${emplacements}" 
+                                    th:value="${e.id}" 
+                                    th:text="${e.code}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-1 d-flex align-items-end">
+                        <button type="button" class="btn btn-info w-100" onclick="receptionRapide()">
+                            <i class="fas fa-check"></i>
+                        </button>
+                    </div>
+                </div>
+            </form>
+            <div id="rapideResult" class="mt-3"></div>
+        </div>
+    </div>
+</div>
+
+<th:block layout:fragment="scripts">
+<script th:inline="javascript">
+    let ligneIndex = 0;
+
+    function ajouterLigne() {
+        ligneIndex++;
+        const container = document.getElementById('lignesContainer');
+        const firstLigne = container.querySelector('.ligne-reception');
+        const nouvelleLigne = firstLigne.cloneNode(true);
+        
+        // Mettre à jour les noms des champs
+        nouvelleLigne.setAttribute('data-index', ligneIndex);
+        nouvelleLigne.querySelectorAll('select, input').forEach(el => {
+            if (el.name) {
+                el.name = el.name.replace(/\[\d+\]/, '[' + ligneIndex + ']');
+            }
+            // Réinitialiser les valeurs
+            if (el.tagName === 'SELECT') {
+                el.selectedIndex = 0;
+            } else {
+                el.value = '';
+            }
+        });
+        
+        container.appendChild(nouvelleLigne);
+    }
+
+    function supprimerLigne(btn) {
+        const container = document.getElementById('lignesContainer');
+        if (container.querySelectorAll('.ligne-reception').length > 1) {
+            btn.closest('.ligne-reception').remove();
+        } else {
+            alert('Au moins une ligne est requise');
+        }
+    }
+
+    function receptionRapide() {
+        const produitId = document.getElementById('rapide_produitId').value;
+        const quantite = document.getElementById('rapide_quantite').value;
+        const prix = document.getElementById('rapide_prix').value;
+        const dlc = document.getElementById('rapide_dlc').value;
+        const emplacement = document.getElementById('rapide_emplacement').value;
+
+        if (!produitId || !quantite) {
+            alert('Veuillez renseigner le produit et la quantité');
+            return;
+        }
+
+        const params = new URLSearchParams({
+            produitId: produitId,
+            quantite: quantite
+        });
+        if (prix) params.append('prixUnitaire', prix);
+        if (dlc) params.append('dateDlc', dlc);
+        if (emplacement) params.append('emplacementId', emplacement);
+
+        fetch('/bon-reception/api/reception-rapide?' + params.toString(), {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            const resultDiv = document.getElementById('rapideResult');
+            if (data.success) {
+                resultDiv.innerHTML = `
+                    <div class="alert alert-success">
+                        <i class="fas fa-check-circle me-2"></i>
+                        <strong>Réception créée!</strong> 
+                        Lot: ${data.lotNumero}, Stock ID: ${data.stockId}, Quantité: ${data.quantite}
+                    </div>
+                `;
+                // Reset form
+                document.getElementById('receptionRapideForm').reset();
+            } else {
+                resultDiv.innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Erreur: ${data.error}
+                    </div>
+                `;
+            }
+        })
+        .catch(error => {
+            document.getElementById('rapideResult').innerHTML = `
+                <div class="alert alert-danger">Erreur réseau: ${error.message}</div>
+            `;
+        });
+    }
+</script>
+</th:block>
+</body>
+</html>

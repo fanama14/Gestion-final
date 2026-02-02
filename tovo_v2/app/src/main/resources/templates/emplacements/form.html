@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Emplacement</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <!-- En-tete -->
+        <div class="page-header mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb mb-1">
+                            <li class="breadcrumb-item"><a th:href="@{/dashboard}">Accueil</a></li>
+                            <li class="breadcrumb-item"><a th:href="@{/emplacements}">Emplacements</a></li>
+                            <li class="breadcrumb-item active" th:text="${emplacement.id != null} ? 'Modification' : 'Nouveau'"></li>
+                        </ol>
+                    </nav>
+                    <h4 class="page-title mb-0">
+                        <span th:text="${emplacement.id != null} ? 'Modifier l\'emplacement' : 'Nouvel emplacement'"></span>
+                    </h4>
+                </div>
+                <div class="col-md-6 text-end">
+                    <a th:href="@{/emplacements}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i> Retour
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Informations de l'emplacement</h6>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/emplacements/save}" method="post" th:object="${emplacement}">
+                            <input type="hidden" th:field="*{id}">
+                            
+                            <div class="row g-3">
+                                <!-- Code -->
+                                <div class="col-md-6">
+                                    <label for="code" class="form-label">Code <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="code" th:field="*{code}" required placeholder="Ex: A-01-01">
+                                </div>
+
+                                <!-- Libelle -->
+                                <div class="col-md-6">
+                                    <label for="libelle" class="form-label">Libelle</label>
+                                    <input type="text" class="form-control" id="libelle" th:field="*{libelle}" placeholder="Description de l'emplacement">
+                                </div>
+
+                                <!-- Depot -->
+                                <div class="col-md-6">
+                                    <label for="depotId" class="form-label">Depot <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="depotId" name="depot.id" required>
+                                        <option value="">Selectionner un depot</option>
+                                        <option th:each="d : ${depots}" th:value="${d.id}" th:text="${d.nom}"
+                                                th:selected="${emplacement.depot != null && emplacement.depot.id == d.id}"></option>
+                                    </select>
+                                </div>
+
+                                <!-- Type -->
+                                <div class="col-md-6">
+                                    <label for="typeEmplacement" class="form-label">Type d'emplacement</label>
+                                    <select class="form-select" id="typeEmplacement" th:field="*{typeEmplacement}">
+                                        <option value="">Selectionner un type</option>
+                                        <option value="PICKING">Picking</option>
+                                        <option value="STOCKAGE">Stockage</option>
+                                        <option value="RECEPTION">Reception</option>
+                                        <option value="EXPEDITION">Expedition</option>
+                                        <option value="QUARANTAINE">Quarantaine</option>
+                                    </select>
+                                </div>
+
+                                <!-- Capacite -->
+                                <div class="col-md-4">
+                                    <label for="capaciteMax" class="form-label">Capacite maximum</label>
+                                    <input type="number" class="form-control" id="capaciteMax" th:field="*{capaciteMax}" min="0" step="0.01">
+                                </div>
+
+                                <div class="col-12">
+                                    <hr class="my-3">
+                                    <h6 class="text-muted mb-3">Localisation physique</h6>
+                                </div>
+
+                                <!-- Allee -->
+                                <div class="col-md-4">
+                                    <label for="allee" class="form-label">Allee</label>
+                                    <input type="text" class="form-control" id="allee" th:field="*{allee}" placeholder="Ex: A">
+                                </div>
+
+                                <!-- Rangee -->
+                                <div class="col-md-4">
+                                    <label for="rangee" class="form-label">Rangee</label>
+                                    <input type="number" class="form-control" id="rangee" th:field="*{rangee}" min="1" placeholder="Ex: 1">
+                                </div>
+
+                                <!-- Niveau -->
+                                <div class="col-md-4">
+                                    <label for="niveau" class="form-label">Niveau</label>
+                                    <input type="number" class="form-control" id="niveau" th:field="*{niveau}" min="1" placeholder="Ex: 1">
+                                </div>
+                            </div>
+
+                            <hr class="my-4">
+
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check-lg me-1"></i> Enregistrer
+                                </button>
+                                <a th:href="@{/emplacements}" class="btn btn-outline-secondary">Annuler</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panneau lateral -->
+            <div class="col-lg-4">
+                <div class="card mb-3">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Types d'emplacement</h6>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-unstyled mb-0">
+                            <li class="mb-2"><span class="badge bg-primary me-2">PICKING</span> Zone de preparation de commandes</li>
+                            <li class="mb-2"><span class="badge bg-success me-2">STOCKAGE</span> Zone de stockage principale</li>
+                            <li class="mb-2"><span class="badge bg-secondary me-2">RECEPTION</span> Zone de reception marchandises</li>
+                            <li class="mb-2"><span class="badge bg-secondary me-2">EXPEDITION</span> Zone d'expedition</li>
+                            <li class="mb-0"><span class="badge bg-warning me-2">QUARANTAINE</span> Zone de blocage qualite</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Convention de codage</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info mb-0">
+                            <p class="mb-2"><strong>Format suggere :</strong></p>
+                            <code>ALLEE-RANGEE-NIVEAU</code>
+                            <p class="mt-2 mb-0"><strong>Exemple :</strong> A-01-01 = Allee A, Rangee 1, Niveau 1</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

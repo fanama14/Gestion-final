@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Nouvelle campagne d'inventaire</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-plus-circle"></i> Nouvelle campagne d'inventaire</h2>
+        <a th:href="@{/inventaires/campagnes}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Retour
+        </a>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <form th:action="@{/inventaires/campagnes/save}" method="post">
+                <div class="row">
+                    <div class="col-md-12 mb-3">
+                        <label for="description" class="form-label">Description de la campagne</label>
+                        <input type="text" class="form-control" id="description" name="description" 
+                               placeholder="Ex: Inventaire mensuel janvier 2026" required>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Dépôts à inventorier <span class="text-danger">*</span></label>
+                        <div class="card">
+                            <div class="card-body" style="max-height: 200px; overflow-y: auto;">
+                                <div th:each="depot : ${depots}" class="form-check">
+                                    <input class="form-check-input" type="checkbox" 
+                                           th:value="${depot.id}" 
+                                           th:id="${'depot_' + depot.id}"
+                                           name="depotIds">
+                                    <label class="form-check-label" th:for="${'depot_' + depot.id}" th:text="${depot.nom}"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <small class="text-muted">Sélectionnez au moins un dépôt. Les mouvements seront bloqués dans ces dépôts.</small>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Produits à compter (optionnel)</label>
+                        <div class="card">
+                            <div class="card-body" style="max-height: 200px; overflow-y: auto;">
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="selectAllProduits">
+                                    <label class="form-check-label fw-bold" for="selectAllProduits">
+                                        <i class="bi bi-check-all"></i> Tous les produits
+                                    </label>
+                                </div>
+                                <hr>
+                                <div th:each="produit : ${produits}" class="form-check">
+                                    <input class="form-check-input produit-checkbox" type="checkbox" 
+                                           th:value="${produit.id}" 
+                                           th:id="|produit_${produit.id}|"
+                                           name="produitIds">
+                                    <label class="form-check-label" th:for="|produit_${produit.id}|">
+                                        <span th:text="${produit.libelle}"></span>
+                                        <small class="text-muted" th:text="|(${produit.code})|"></small>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        <small class="text-muted">Laissez vide pour inventorier tous les produits des dépôts sélectionnés.</small>
+                    </div>
+                </div>
+
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> 
+                    <strong>Important:</strong> Une fois la campagne créée, tous les mouvements de stock (Entrée, Sortie, Transfert) 
+                    seront bloqués dans les dépôts sélectionnés jusqu'à la fermeture de la campagne.
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-check-circle"></i> Créer et ouvrir la campagne
+                    </button>
+                    <a th:href="@{/inventaires/campagnes}" class="btn btn-secondary">Annuler</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    document.getElementById('selectAllProduits').addEventListener('change', function() {
+        document.querySelectorAll('.produit-checkbox').forEach(cb => {
+            cb.checked = this.checked;
+            cb.disabled = this.checked;
+        });
+    });
+</script>
+</body>
+</html>

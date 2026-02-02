@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Bons de commande</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4><i class="bi bi-file-text"></i> Bons de commande</h4>
+            <a th:href="@{/bons-commande/new}" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i> Nouveau bon
+            </a>
+        </div>
+
+        <!-- Filtres -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-funnel"></i> Filtres</h5>
+            </div>
+            <div class="card-body">
+                <form method="GET" action="#" class="row g-3">
+                    <div class="col-md-3">
+                        <label for="fournisseurId" class="form-label">Fournisseur</label>
+                        <select class="form-select" id="fournisseurId" name="fournisseurId">
+                            <option value="">Tous</option>
+                            <option th:each="f : ${fournisseurs}" 
+                                    th:value="${f.id}" 
+                                    th:text="${f.libelle}"
+                                    th:selected="${f.id == filterFournisseurId}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="dateDebut" class="form-label">Date début</label>
+                        <input type="date" class="form-control" id="dateDebut" name="dateDebut" 
+                               th:value="${filterDateDebut}">
+                    </div>
+                    <div class="col-md-2">
+                        <label for="dateFin" class="form-label">Date fin</label>
+                        <input type="date" class="form-control" id="dateFin" name="dateFin" 
+                               th:value="${filterDateFin}">
+                    </div>
+                    <div class="col-md-2">
+                        <label for="statut" class="form-label">Statut</label>
+                        <select class="form-select" id="statut" name="statut">
+                            <option value="">Tous</option>
+                            <option value="0" th:selected="${filterStatut == 0}">Brouillon</option>
+                            <option value="1" th:selected="${filterStatut == 1}">Envoyé</option>
+                            <option value="2" th:selected="${filterStatut == 2}">Validé</option>
+                            <option value="3" th:selected="${filterStatut == 3}">Annulé</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary me-2">
+                            <i class="bi bi-search"></i> Filtrer
+                        </button>
+                        <a th:href="@{/bons-commande}" class="btn btn-secondary">
+                            <i class="bi bi-x-circle"></i> Réinitialiser
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>
+                            N°
+                            <a th:href="@{/bons-commande(fournisseurId=${filterFournisseurId}, dateDebut=${filterDateDebut}, dateFin=${filterDateFin}, statut=${filterStatut}, orderBy='id_asc', page=${page.number}, size=${size})}" 
+                               class="text-decoration-none ms-1" 
+                               th:classappend="${orderBy == 'id_asc' ? 'text-primary' : 'text-muted'}" 
+                               title="Trier par ID croissant">
+                                <i class="bi bi-sort-numeric-down"></i>
+                            </a>
+                            <a th:href="@{/bons-commande(fournisseurId=${filterFournisseurId}, dateDebut=${filterDateDebut}, dateFin=${filterDateFin}, statut=${filterStatut}, orderBy='id_desc', page=${page.number}, size=${size})}" 
+                               class="text-decoration-none" 
+                               th:classappend="${orderBy == 'id_desc' ? 'text-primary' : 'text-muted'}" 
+                               title="Trier par ID décroissant">
+                                <i class="bi bi-sort-numeric-up"></i>
+                            </a>
+                        </th>
+                        <th>Fournisseur</th>
+                        <th>Montant</th>
+                        <th>Date</th>
+                        <th>Statut</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="commande : ${commandes}">
+                        <td th:text="${commande.id}"></td>
+                        <td th:text="${commande.fournisseur?.libelle}"></td>
+                        <td th:text="|${#numbers.formatDecimal(commande.montant, 0, 'COMMA', 2, 'POINT')} Ar|"></td>
+                        <td th:text="${#temporals.format(commande.dateCreation, 'dd/MM/yyyy')}"></td>
+                        <td>
+                            <span class="badge" 
+                                  th:classappend="'badge-status-' + ${commande.statut}"
+                                  th:text="${commande.statutLibelle}"></span>
+                        </td>
+                        <td>
+                            <a th:href="@{/bons-commande/view/{id}(id=${commande.id})}" class="btn btn-sm btn-info btn-action">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a th:if="${commande.statut == 0}" 
+                               th:href="@{/bons-commande/envoyer/{id}(id=${commande.id})}" 
+                               class="btn btn-sm btn-primary btn-action"
+                               title="Envoyer">
+                                <i class="bi bi-send"></i>
+                            </a>
+                            <a th:if="${commande.statut == 1}" 
+                               th:href="@{/bons-commande/confirmer/{id}(id=${commande.id})}" 
+                               class="btn btn-sm btn-success btn-action"
+                               title="Confirmer">
+                                <i class="bi bi-check-lg"></i>
+                            </a>
+                            <a th:if="${commande.statut == 0}" 
+                               th:href="@{/bons-commande/edit/{id}(id=${commande.id})}" 
+                               class="btn btn-sm btn-warning btn-action">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <a th:if="${commande.statut == 0}" 
+                               th:href="@{/bons-commande/delete/{id}(id=${commande.id})}" 
+                               class="btn btn-sm btn-danger btn-action"
+                               onclick="return confirm('Êtes-vous sûr de vouloir supprimer ce bon de commande ?')">
+                                <i class="bi bi-trash"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(commandes)}">
+                        <td colspan="6" class="text-center text-muted py-4">
+                            <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+                            <p class="mb-0">Aucun bon de commande trouvé</p>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <nav th:if="${page.totalPages > 0}" aria-label="Pagination des bons de commande">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <span class="text-muted">
+                        Affichage de <strong th:text="${page.number * page.size + 1}"></strong> 
+                        à <strong th:text="${(page.number + 1) * page.size > page.totalElements ? page.totalElements : (page.number + 1) * page.size}"></strong> 
+                        sur <strong th:text="${page.totalElements}"></strong> résultats
+                    </span>
+                </div>
+                <div>
+                    <label for="pageSize" class="form-label me-2">Résultats par page:</label>
+                    <select id="pageSize" class="form-select d-inline-block w-auto" onchange="changePageSize(this.value)">
+                        <option value="5" th:selected="${size == 5}">5</option>
+                        <option value="10" th:selected="${size == 10}">10</option>
+                        <option value="20" th:selected="${size == 20}">20</option>
+                        <option value="50" th:selected="${size == 50}">50</option>
+                        <option value="100" th:selected="${size == 100}">100</option>
+                    </select>
+                </div>
+            </div>
+
+            <ul class="pagination justify-content-center">
+                <!-- Bouton Première page -->
+                <li class="page-item" th:classappend="${page.first} ? 'disabled'">
+                    <a class="page-link" 
+                       th:href="@{/bons-commande(page=0, size=${size}, fournisseurId=${filterFournisseurId}, dateDebut=${filterDateDebut}, dateFin=${filterDateFin}, statut=${filterStatut}, orderBy=${orderBy})}"
+                       aria-label="Première">
+                        <span aria-hidden="true">&laquo;&laquo;</span>
+                    </a>
+                </li>
+
+                <!-- Bouton Précédent -->
+                <li class="page-item" th:classappend="${page.first} ? 'disabled'">
+                    <a class="page-link" 
+                       th:href="@{/bons-commande(page=${page.number - 1}, size=${size}, fournisseurId=${filterFournisseurId}, dateDebut=${filterDateDebut}, dateFin=${filterDateFin}, statut=${filterStatut}, orderBy=${orderBy})}"
+                       aria-label="Précédent">
+                        <span aria-hidden="true">&laquo;</span>
+                    </a>
+                </li>
+
+                <!-- Numéros de page -->
+                <li th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}"
+                    th:if="${i >= (page.number - 2 < 0 ? 0 : page.number - 2) && i <= (page.number + 2 >= page.totalPages ? page.totalPages - 1 : page.number + 2)}"
+                    class="page-item" 
+                    th:classappend="${i == page.number} ? 'active'">
+                    <a class="page-link" 
+                       th:href="@{/bons-commande(page=${i}, size=${size}, fournisseurId=${filterFournisseurId}, dateDebut=${filterDateDebut}, dateFin=${filterDateFin}, statut=${filterStatut}, orderBy=${orderBy})}"
+                       th:text="${i + 1}"></a>
+                </li>
+
+                <!-- Bouton Suivant -->
+                <li class="page-item" th:classappend="${page.last} ? 'disabled'">
+                    <a class="page-link" 
+                       th:href="@{/bons-commande(page=${page.number + 1}, size=${size}, fournisseurId=${filterFournisseurId}, dateDebut=${filterDateDebut}, dateFin=${filterDateFin}, statut=${filterStatut}, orderBy=${orderBy})}"
+                       aria-label="Suivant">
+                        <span aria-hidden="true">&raquo;</span>
+                    </a>
+                </li>
+
+                <!-- Bouton Dernière page -->
+                <li class="page-item" th:classappend="${page.last} ? 'disabled'">
+                    <a class="page-link" 
+                       th:href="@{/bons-commande(page=${page.totalPages - 1}, size=${size}, fournisseurId=${filterFournisseurId}, dateDebut=${filterDateDebut}, dateFin=${filterDateFin}, statut=${filterStatut}, orderBy=${orderBy})}"
+                       aria-label="Dernière">
+                        <span aria-hidden="true">&raquo;&raquo;</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+
+    <div layout:fragment="scripts">
+        <script>
+            function changePageSize(size) {
+                const urlParams = new URLSearchParams(window.location.search);
+                urlParams.set('size', size);
+                urlParams.set('page', '0'); // Retour à la première page
+                window.location.search = urlParams.toString();
+            }
+        </script>
+    </div>
+</body>
+</html>

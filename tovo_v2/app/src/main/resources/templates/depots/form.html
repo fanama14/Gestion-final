@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Depot</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <!-- En-tete -->
+        <div class="page-header mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb mb-1">
+                            <li class="breadcrumb-item"><a th:href="@{/dashboard}">Accueil</a></li>
+                            <li class="breadcrumb-item"><a th:href="@{/depots}">Depots</a></li>
+                            <li class="breadcrumb-item active" th:text="${depot.id != null} ? 'Modification' : 'Nouveau'"></li>
+                        </ol>
+                    </nav>
+                    <h4 class="page-title mb-0">
+                        <span th:text="${depot.id != null} ? 'Modifier le depot' : 'Nouveau depot'"></span>
+                    </h4>
+                </div>
+                <div class="col-md-6 text-end">
+                    <a th:href="@{/depots}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i> Retour
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Informations du depot</h6>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/depots/save}" method="post" th:object="${depot}">
+                            <input type="hidden" th:field="*{id}">
+                            
+                            <div class="row g-3">
+                                <!-- Nom -->
+                                <div class="col-md-6">
+                                    <label for="nom" class="form-label">Nom du depot <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="nom" th:field="*{nom}" required placeholder="Ex: Depot Central">
+                                </div>
+
+                                <!-- Code -->
+                                <div class="col-md-6">
+                                    <label for="code" class="form-label">Code</label>
+                                    <input type="text" class="form-control" id="code" th:field="*{code}" placeholder="Ex: DEP-001">
+                                </div>
+
+                                <!-- Adresse -->
+                                <div class="col-12">
+                                    <label for="adresse" class="form-label">Adresse</label>
+                                    <textarea class="form-control" id="adresse" th:field="*{adresse}" rows="2" 
+                                              placeholder="Adresse complete du depot"></textarea>
+                                </div>
+
+                                <!-- Site -->
+                                <div class="col-md-6">
+                                    <label for="siteId" class="form-label">Site</label>
+                                    <select class="form-select" id="siteId" name="siteId">
+                                        <option value="">-- Aucun site --</option>
+                                        <option th:each="s : ${sites}" th:value="${s.id}" th:text="${s.libelle}"
+                                                th:selected="${depot.site != null and depot.site.id == s.id}"></option>
+                                    </select>
+                                </div>
+
+                                <!-- Options -->
+                                <div class="col-md-6">
+                                    <label class="form-label d-block">Options</label>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="checkbox" id="estActif" th:field="*{estActif}">
+                                        <label class="form-check-label" for="estActif">Actif</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="checkbox" id="estPrincipal" th:field="*{estPrincipal}">
+                                        <label class="form-check-label" for="estPrincipal">Depot principal</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <hr class="my-4">
+
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check-lg me-1"></i> Enregistrer
+                                </button>
+                                <a th:href="@{/depots}" class="btn btn-outline-secondary">Annuler</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panneau lateral -->
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Informations</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info mb-0">
+                            <h6 class="alert-heading">Gestion des depots</h6>
+                            <hr>
+                            <p class="mb-2"><strong>Depot :</strong> Entrepot physique de stockage.</p>
+                            <p class="mb-2"><strong>Principal :</strong> Depot par defaut pour les operations.</p>
+                            <p class="mb-0">Un depot peut contenir plusieurs emplacements.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

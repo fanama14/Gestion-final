@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Stock</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <!-- En-tete -->
+        <div class="page-header mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb mb-1">
+                            <li class="breadcrumb-item"><a th:href="@{/dashboard}">Accueil</a></li>
+                            <li class="breadcrumb-item"><a th:href="@{/stocks}">Stocks</a></li>
+                            <li class="breadcrumb-item active" th:text="${stock.id != null} ? 'Modification' : 'Nouveau'"></li>
+                        </ol>
+                    </nav>
+                    <h4 class="page-title mb-0">
+                        <span th:text="${stock.id != null} ? 'Modifier le stock' : 'Nouveau stock'"></span>
+                    </h4>
+                </div>
+                <div class="col-md-6 text-end">
+                    <a th:href="@{/stocks}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i> Retour
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Informations du stock</h6>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/stocks/save}" method="post" th:object="${stock}">
+                            <input type="hidden" th:field="*{id}">
+                            
+                            <div class="row g-3">
+                                <!-- Produit -->
+                                <div class="col-md-6">
+                                    <label for="produit" class="form-label">Produit <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="produit" name="produit.id" required>
+                                        <option value="">Selectionner un produit</option>
+                                        <option th:each="p : ${produits}" th:value="${p.id}" th:text="${p.libelle}"
+                                                th:selected="${stock.produit != null && stock.produit.id == p.id}"></option>
+                                    </select>
+                                </div>
+
+                                <!-- Code Lot -->
+                                <div class="col-md-6">
+                                    <label for="codeLot" class="form-label">Code Lot <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="codeLot" th:field="*{codeLot}" required placeholder="Ex: LOT-2024-001">
+                                </div>
+
+                                <!-- Quantite -->
+                                <div class="col-md-4">
+                                    <label for="quantite" class="form-label">Quantite <span class="text-danger">*</span></label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" id="quantite" th:field="*{quantite}" required min="0" step="0.01">
+                                        <span class="input-group-text" th:if="${unites != null && !unites.isEmpty()}" th:text="${unites[0].libelle}">unite</span>
+                                    </div>
+                                </div>
+
+                                <!-- Quantite reservee -->
+                                <div class="col-md-4">
+                                    <label for="quantiteReservee" class="form-label">Quantite reservee</label>
+                                    <input type="number" class="form-control" id="quantiteReservee" th:field="*{quantiteReservee}" min="0" step="0.01">
+                                </div>
+
+                                <!-- Prix unitaire -->
+                                <div class="col-md-4">
+                                    <label for="prixUnitaire" class="form-label">Prix unitaire</label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" id="prixUnitaire" th:field="*{prixUnitaire}" min="0" step="0.01">
+                                        <span class="input-group-text">Ar</span>
+                                    </div>
+                                </div>
+
+                                <!-- Emplacement -->
+                                <div class="col-md-6">
+                                    <label for="depot" class="form-label">Depot</label>
+                                    <select class="form-select" id="depot" onchange="loadEmplacements(this.value)">
+                                        <option value="">Selectionner un depot</option>
+                                        <option th:each="d : ${depots}" th:value="${d.id}" th:text="${d.nom}"
+                                                th:selected="${stock.emplacement?.depot?.id == d.id}"></option>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label for="emplacement" class="form-label">Emplacement</label>
+                                    <select class="form-select" id="emplacement" name="emplacement.id">
+                                        <option value="">Selectionner un emplacement</option>
+                                        <option th:each="e : ${emplacements}" th:value="${e.id}" th:text="${e.code}"
+                                                th:selected="${stock.emplacement != null && stock.emplacement.id == e.id}"></option>
+                                    </select>
+                                </div>
+
+                                <!-- Lot -->
+                                <div class="col-md-6">
+                                    <label for="lot" class="form-label">Lot</label>
+                                    <select class="form-select" id="lot" name="lot.id">
+                                        <option value="">Selectionner un lot</option>
+                                        <option th:each="l : ${lots}" th:value="${l.id}" th:text="${l.codeLot}"
+                                                th:selected="${stock.lot != null && stock.lot.id == l.id}"></option>
+                                    </select>
+                                </div>
+
+                                <!-- Statut -->
+                                <div class="col-md-6">
+                                    <label for="statut" class="form-label">Statut</label>
+                                    <select class="form-select" id="statut" th:field="*{statut}">
+                                        <option value="DISPONIBLE">Disponible</option>
+                                        <option value="RESERVE">Reserve</option>
+                                        <option value="BLOQUE">Bloque</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-12">
+                                    <hr class="my-3">
+                                    <h6 class="text-muted mb-3">Dates de peremption</h6>
+                                </div>
+
+                                <!-- Date DLC -->
+                                <div class="col-md-6">
+                                    <label for="dateDlc" class="form-label">Date Limite de Consommation (DLC)</label>
+                                    <input type="date" class="form-control" id="dateDlc" th:field="*{dateDlc}">
+                                    <small class="text-muted">Date apres laquelle le produit ne peut plus etre consomme</small>
+                                </div>
+
+                                <!-- Date DLUO -->
+                                <div class="col-md-6">
+                                    <label for="dateDluo" class="form-label">Date Limite d'Utilisation Optimale (DLUO)</label>
+                                    <input type="date" class="form-control" id="dateDluo" th:field="*{dateDluo}">
+                                    <small class="text-muted">Date de qualite optimale du produit</small>
+                                </div>
+                            </div>
+
+                            <hr class="my-4">
+
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check-lg me-1"></i> Enregistrer
+                                </button>
+                                <a th:href="@{/stocks}" class="btn btn-outline-secondary">Annuler</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panneau lateral -->
+            <div class="col-lg-4">
+                <div class="card mb-3">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Informations</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info mb-0">
+                            <h6 class="alert-heading">Gestion des stocks</h6>
+                            <hr>
+                            <p class="mb-2"><strong>Code Lot :</strong> Identifiant unique du lot de produits.</p>
+                            <p class="mb-2"><strong>DLC :</strong> Date apres laquelle le produit sera automatiquement bloque.</p>
+                            <p class="mb-0"><strong>DLUO :</strong> Date indicative de qualite optimale.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" th:if="${stock.id != null}">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Actions rapides</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <a th:href="@{/mouvements/entree(stockId=${stock.id})}" class="btn btn-success btn-sm">
+                                <i class="bi bi-box-arrow-in-down me-1"></i> Entree de stock
+                            </a>
+                            <a th:href="@{/mouvements/sortie(stockId=${stock.id})}" class="btn btn-warning btn-sm">
+                                <i class="bi bi-box-arrow-up me-1"></i> Sortie de stock
+                            </a>
+                            <a th:href="@{/reservations/new(stockId=${stock.id})}" class="btn btn-info btn-sm">
+                                <i class="bi bi-bookmark me-1"></i> Reserver
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <th:block layout:fragment="scripts">
+    <script th:inline="javascript">
+        function loadEmplacements(depotId) {
+            const emplacementSelect = document.getElementById('emplacement');
+            
+            if (depotId) {
+                fetch('/emplacements/api/by-depot/' + depotId)
+                    .then(response => response.json())
+                    .then(data => {
+                        emplacementSelect.innerHTML = '<option value="">Selectionner un emplacement</option>';
+                        data.forEach(emp => {
+                            emplacementSelect.innerHTML += `<option value="${emp.id}">${emp.code} - ${emp.libelle || ''}</option>`;
+                        });
+                    });
+            } else {
+                emplacementSelect.innerHTML = '<option value="">Selectionner un emplacement</option>';
+            }
+        }
+    </script>
+    </th:block>
+</body>
+</html>

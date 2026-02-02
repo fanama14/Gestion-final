@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Valorisation du Stock</title>
+    <style>
+        .valorisation-card {
+            border-left: 4px solid;
+        }
+        .valorisation-cout-reel {
+            border-left-color: #0d6efd;
+        }
+        .valorisation-cmup {
+            border-left-color: #198754;
+        }
+        .methode-badge {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+        }
+        .methode-fifo { background-color: #0d6efd; color: white; }
+        .methode-lifo { background-color: #6f42c1; color: white; }
+        .methode-fefo { background-color: #fd7e14; color: white; }
+        .ordre-sortie {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+        .ordre-1 { background-color: #198754; color: white; }
+        .ordre-2 { background-color: #20c997; color: white; }
+        .ordre-3 { background-color: #ffc107; color: black; }
+        .ordre-default { background-color: #6c757d; color: white; }
+        .ecart-positif { color: #198754; }
+        .ecart-negatif { color: #dc3545; }
+        .table-valorisation th {
+            position: sticky;
+            top: 0;
+            background: white;
+            z-index: 10;
+        }
+        .filter-active {
+            border-color: #0d6efd;
+            box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+        }
+    </style>
+</head>
+<body>
+    <div layout:fragment="content">
+        <!-- En-tête -->
+        <div class="page-header mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <h4 class="page-title mb-0">
+                        <i class="bi bi-currency-exchange me-2"></i>Valorisation du Stock
+                    </h4>
+                    <p class="text-muted mb-0">Analyse de la valeur du stock par coût réel et CMUP</p>
+                </div>
+                <div class="col-md-6 text-end">
+                    <a th:href="@{/stocks}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i> Retour aux stocks
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sélecteur de type de valorisation -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-4">
+                        <h6 class="mb-3"><i class="bi bi-calculator me-2"></i>Méthode de valorisation</h6>
+                        <div class="btn-group w-100" role="group">
+                            <input type="radio" class="btn-check" name="typeVal" id="coutReel" 
+                                   th:checked="${typeValorisation == 'COUT_REEL'}"
+                                   onclick="changeTypeValorisation('COUT_REEL')">
+                            <label class="btn btn-outline-primary" for="coutReel">
+                                <i class="bi bi-tag me-1"></i> Coût Réel
+                            </label>
+                            
+                            <input type="radio" class="btn-check" name="typeVal" id="cmup"
+                                   th:checked="${typeValorisation == 'CMUP'}"
+                                   onclick="changeTypeValorisation('CMUP')">
+                            <label class="btn btn-outline-success" for="cmup">
+                                <i class="bi bi-percent me-1"></i> CMUP
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-8">
+                        <div class="alert mb-0" 
+                             th:classappend="${typeValorisation == 'COUT_REEL'} ? 'alert-primary' : 'alert-success'">
+                            <div th:if="${typeValorisation == 'COUT_REEL'}">
+                                <strong><i class="bi bi-info-circle me-1"></i>Coût Réel :</strong>
+                                Valorise chaque lot au prix d'achat réel. Reflète la valeur exacte payée pour chaque stock.
+                            </div>
+                            <div th:if="${typeValorisation == 'CMUP'}">
+                                <strong><i class="bi bi-info-circle me-1"></i>CMUP (Coût Moyen Unitaire Pondéré) :</strong>
+                                Valorise tous les stocks d'un produit au même prix moyen pondéré. Lisse les variations de prix.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cartes de synthèse -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-3">
+                <div class="card h-100 valorisation-card valorisation-cout-reel">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <p class="text-muted mb-1">Valeur (Coût Réel)</p>
+                                <h3 class="mb-0" th:text="${#numbers.formatDecimal(valorisation.valeurTotaleCoutReel, 0, 'COMMA', 2, 'POINT')} + ' Ar'">0 Ar</h3>
+                            </div>
+                            <div class="stat-icon bg-primary-light text-primary">
+                                <i class="bi bi-tag-fill"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card h-100 valorisation-card valorisation-cmup">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <p class="text-muted mb-1">Valeur (CMUP)</p>
+                                <h3 class="mb-0" th:text="${#numbers.formatDecimal(valorisation.valeurTotaleCmup, 0, 'COMMA', 2, 'POINT')} + ' Ar'">0 Ar</h3>
+                            </div>
+                            <div class="stat-icon bg-success-light text-success">
+                                <i class="bi bi-percent"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <p class="text-muted mb-1">Écart de valorisation</p>
+                                <h3 class="mb-0" 
+                                    th:classappend="${valorisation.ecartValorisation.compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? 'ecart-positif' : 'ecart-negatif'"
+                                    th:text="${(valorisation.ecartValorisation.compareTo(T(java.math.BigDecimal).ZERO) >= 0 ? '+' : '') + #numbers.formatDecimal(valorisation.ecartValorisation, 0, 'COMMA', 2, 'POINT')} + ' Ar'">0 Ar</h3>
+                            </div>
+                            <div class="stat-icon" th:classappend="${valorisation.ecartValorisation.compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? 'bg-success-light text-success' : 'bg-danger-light text-danger'">
+                                <i class="bi" th:classappend="${valorisation.ecartValorisation.compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? 'bi-arrow-up' : 'bi-arrow-down'"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <p class="text-muted mb-1">Quantité totale</p>
+                                <h3 class="mb-0" th:text="${#numbers.formatInteger(valorisation.quantiteTotale, 0, 'COMMA')}">0</h3>
+                            </div>
+                            <div class="stat-icon bg-info-light text-info">
+                                <i class="bi bi-boxes"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats secondaires -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-2">
+                <div class="card text-center">
+                    <div class="card-body py-3">
+                        <h5 class="mb-0" th:text="${valorisation.totalLignesStock}">0</h5>
+                        <small class="text-muted">Lignes de stock</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card text-center">
+                    <div class="card-body py-3">
+                        <h5 class="mb-0" th:text="${valorisation.totalProduits}">0</h5>
+                        <small class="text-muted">Produits</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card text-center">
+                    <div class="card-body py-3">
+                        <h5 class="mb-0" th:text="${valorisation.totalLots}">0</h5>
+                        <small class="text-muted">Lots</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card text-center border-primary">
+                    <div class="card-body py-3">
+                        <h5 class="mb-0 text-primary" th:text="${valorisation.produitsMethodeFifo}">0</h5>
+                        <small class="text-muted">FIFO</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card text-center border-purple" style="border-color: #6f42c1 !important;">
+                    <div class="card-body py-3">
+                        <h5 class="mb-0" style="color: #6f42c1;" th:text="${valorisation.produitsMethodeLifo}">0</h5>
+                        <small class="text-muted">LIFO</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card text-center border-warning">
+                    <div class="card-body py-3">
+                        <h5 class="mb-0 text-warning" th:text="${valorisation.produitsMethodeFefo}">0</h5>
+                        <small class="text-muted">FEFO</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filtres -->
+        <div class="card filter-card mb-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0">
+                    <i class="bi bi-funnel me-2"></i>Filtres
+                </h6>
+            </div>
+            <div class="card-body">
+                <form th:action="@{/valorisation-stock}" method="get" class="row g-3" id="filterForm">
+                    <input type="hidden" name="typeValorisation" th:value="${typeValorisation}" id="typeValorisationInput">
+                    
+                    <div class="col-md-3">
+                        <label class="form-label">Produit</label>
+                        <select name="produitId" id="produitSelect" class="form-select" th:classappend="${selectedProduitId != null} ? 'filter-active' : ''">
+                            <option value="">Tous les produits</option>
+                            <option th:each="p : ${produits}" th:value="${p.id}" th:text="${p.libelle}"
+                                    th:selected="${selectedProduitId == p.id}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Site</label>
+                        <select name="siteId" id="siteSelect" class="form-select" th:classappend="${selectedSiteId != null} ? 'filter-active' : ''">
+                            <option value="">Tous les Sites</option>
+                            <option th:each="s : ${sites}" th:value="${s.id}" th:text="${s.libelle}"
+                                    th:selected="${selectedSiteId == s.id}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Dépôt</label>
+                        <select name="depotId" id="depotSelect" class="form-select" th:classappend="${selectedDepotId != null} ? 'filter-active' : ''">
+                            <option value="">Tous les dépôts</option>
+                            <option th:each="d : ${depots}" th:value="${d.id}" th:text="${d.nom}"
+                                    th:selected="${selectedDepotId == d.id}"></option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Emplacement</label>
+                        <select name="emplacementId" id="emplacementSelect" class="form-select" th:classappend="${selectedEmplacementId != null} ? 'filter-active' : ''">
+                            <option value="">Tous les emplacements</option>
+                            <option th:each="e : ${emplacements}" th:value="${e.id}" th:text="${e.code + ' - ' + (e.libelle != null ? e.libelle : '')}" 
+                                    th:selected="${selectedEmplacementId == e.id}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Méthode de sortie</label>
+                        <select name="methodeSortie" class="form-select" th:classappend="${selectedMethodeSortie != null and !selectedMethodeSortie.isEmpty()} ? 'filter-active' : ''">
+                            <option value="">Toutes les méthodes</option>
+                            <option value="FIFO" th:selected="${selectedMethodeSortie == 'FIFO'}">FIFO</option>
+                            <option value="LIFO" th:selected="${selectedMethodeSortie == 'LIFO'}">LIFO</option>
+                            <option value="FEFO" th:selected="${selectedMethodeSortie == 'FEFO'}">FEFO</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end gap-2">
+                        <button type="submit" class="btn btn-primary flex-grow-1">
+                            <i class="bi bi-search me-1"></i> Filtrer
+                        </button>
+                        <a th:href="@{/valorisation-stock(typeValorisation=${typeValorisation})}" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-lg"></i>
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Tableau des détails -->
+        <div class="card">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h6 class="mb-0">
+                    <i class="bi bi-table me-2"></i>Détails de valorisation par ligne de stock
+                </h6>
+                <span class="badge bg-secondary" th:text="${valorisation.totalLignesStock} + ' lignes'">0 lignes</span>
+            </div>
+            <div class="table-responsive" style="max-height: 600px; overflow-y: auto;">
+                <table class="table table-hover align-middle mb-0 table-valorisation">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="min-width: 50px;">Ordre</th>
+                            <th style="min-width: 150px;">Produit</th>
+                            <th style="min-width: 100px;">Code Lot</th>
+                            <th style="min-width: 80px;">Méthode</th>
+                            <th style="min-width: 90px;">DLC</th>
+                            <th style="min-width: 120px;">Dépôt / Empl.</th>
+                            <th class="text-end" style="min-width: 80px;">Quantité</th>
+                            <th class="text-end" style="min-width: 100px;">Prix Réel</th>
+                            <th class="text-end" style="min-width: 100px;">CMUP</th>
+                            <th class="text-end" style="min-width: 120px;" th:classappend="${typeValorisation == 'COUT_REEL'} ? 'table-primary' : ''">
+                                Valeur (Réel)
+                            </th>
+                            <th class="text-end" style="min-width: 120px;" th:classappend="${typeValorisation == 'CMUP'} ? 'table-success' : ''">
+                                Valeur (CMUP)
+                            </th>
+                            <th style="min-width: 80px;">Statut</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="stock : ${valorisation.details}" 
+                            th:classappend="${stock.expire} ? 'table-danger' : (${stock.procheDlc} ? 'table-warning' : '')">
+                            <!-- Ordre de sortie -->
+                            <td class="text-center">
+                                <span class="ordre-sortie" 
+                                      th:classappend="${stock.ordreSortie == 1} ? 'ordre-1' : (${stock.ordreSortie == 2} ? 'ordre-2' : (${stock.ordreSortie == 3} ? 'ordre-3' : 'ordre-default'))"
+                                      th:text="${stock.ordreSortie}" 
+                                      th:title="'Ordre de sortie ' + ${stock.methodeSortie}">1</span>
+                            </td>
+                            <!-- Produit -->
+                            <td>
+                                <div class="fw-semibold" th:text="${stock.produitLibelle}">Produit</div>
+                                <small class="text-muted" th:text="${stock.produitCode}">CODE</small>
+                            </td>
+                            <!-- Code Lot -->
+                            <td>
+                                <span th:if="${stock.codeLot != null}" th:text="${stock.codeLot}">LOT001</span>
+                                <span th:if="${stock.codeLot == null}" class="text-muted">-</span>
+                            </td>
+                            <!-- Méthode -->
+                            <td>
+                                <span class="badge methode-badge"
+                                      th:classappend="${stock.methodeSortie == 'FIFO'} ? 'methode-fifo' : (${stock.methodeSortie == 'LIFO'} ? 'methode-lifo' : 'methode-fefo')"
+                                      th:text="${stock.methodeSortie}">FIFO</span>
+                            </td>
+                            <!-- DLC -->
+                            <td>
+                                <span th:if="${stock.dateDlc != null}" 
+                                      th:text="${#temporals.format(stock.dateDlc, 'dd/MM/yyyy')}"
+                                      th:classappend="${stock.expire} ? 'text-danger fw-bold' : (${stock.procheDlc} ? 'text-warning fw-bold' : '')">
+                                    01/01/2024
+                                </span>
+                                <span th:if="${stock.dateDlc == null}" class="text-muted">-</span>
+                            </td>
+                            <!-- Dépôt / Emplacement -->
+                            <td>
+                                <div th:text="${stock.depotNom}">Dépôt</div>
+                                <small class="text-muted" th:text="${stock.emplacementCode}">A-01</small>
+                            </td>
+                            <!-- Quantité -->
+                            <td class="text-end">
+                                <span class="fw-semibold" th:text="${stock.quantite}">100</span>
+                                <small class="text-muted" th:text="${stock.uniteLibelle}">unité</small>
+                            </td>
+                            <!-- Prix Réel -->
+                            <td class="text-end">
+                                <span th:text="${#numbers.formatDecimal(stock.prixUnitaireReel, 0, 'COMMA', 2, 'POINT')}">0,00</span>
+                            </td>
+                            <!-- CMUP -->
+                            <td class="text-end">
+                                <span th:text="${#numbers.formatDecimal(stock.cmup, 0, 'COMMA', 4, 'POINT')}">0,0000</span>
+                            </td>
+                            <!-- Valeur Coût Réel -->
+                            <td class="text-end" th:classappend="${typeValorisation == 'COUT_REEL'} ? 'table-primary fw-bold' : ''">
+                                <span th:text="${#numbers.formatDecimal(stock.valeurCoutReel, 0, 'COMMA', 2, 'POINT')} + ' Ar'">0,00 Ar</span>
+                            </td>
+                            <!-- Valeur CMUP -->
+                            <td class="text-end" th:classappend="${typeValorisation == 'CMUP'} ? 'table-success fw-bold' : ''">
+                                <span th:text="${#numbers.formatDecimal(stock.valeurCmup, 0, 'COMMA', 2, 'POINT')} + ' Ar'">0,00 Ar</span>
+                            </td>
+                            <!-- Statut -->
+                            <td>
+                                <span class="badge" 
+                                      th:classappend="${stock.statut == 'DISPONIBLE'} ? 'bg-success' : (${stock.statut == 'RESERVE'} ? 'bg-info' : 'bg-danger')"
+                                      th:text="${stock.statut}">DISPONIBLE</span>
+                                <i th:if="${stock.expire}" class="bi bi-exclamation-triangle-fill text-danger ms-1" title="Expiré"></i>
+                                <i th:if="${stock.procheDlc and !stock.expire}" class="bi bi-clock-fill text-warning ms-1" title="Proche DLC"></i>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(valorisation.details)}">
+                            <td colspan="12" class="text-center py-5 text-muted">
+                                <i class="bi bi-inbox display-4 d-block mb-3"></i>
+                                Aucun stock trouvé avec les critères sélectionnés
+                            </td>
+                        </tr>
+                    </tbody>
+                    <tfoot class="table" th:if="${!#lists.isEmpty(valorisation.details)}">
+                        <tr>
+                            <td colspan="6" class="fw-bold">TOTAL</td>
+                            <td class="text-end fw-bold" th:text="${#numbers.formatInteger(valorisation.quantiteTotale, 0, 'COMMA')}">0</td>
+                            <td colspan="2"></td>
+                            <td class="text-end fw-bold" th:text="${#numbers.formatDecimal(valorisation.valeurTotaleCoutReel, 0, 'COMMA', 2, 'POINT')} + ' Ar'">0,00 Ar</td>
+                            <td class="text-end fw-bold" th:text="${#numbers.formatDecimal(valorisation.valeurTotaleCmup, 0, 'COMMA', 2, 'POINT')} + ' Ar'">0,00 Ar</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <!-- Légende -->
+        <div class="card mt-4">
+            <div class="card-body">
+                <h6 class="mb-3"><i class="bi bi-info-circle me-2"></i>Légende</h6>
+                <div class="row">
+                    <div class="col-md-4">
+                        <h6 class="text-muted small mb-2">Méthodes de sortie</h6>
+                        <div class="d-flex flex-wrap gap-2">
+                            <span class="badge methode-fifo">FIFO</span>
+                            <small class="text-muted">Premier entré, premier sorti</small>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 mt-1">
+                            <span class="badge methode-lifo">LIFO</span>
+                            <small class="text-muted">Dernier entré, premier sorti</small>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 mt-1">
+                            <span class="badge methode-fefo">FEFO</span>
+                            <small class="text-muted">Premier expiré, premier sorti</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <h6 class="text-muted small mb-2">Ordre de sortie</h6>
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <span class="ordre-sortie ordre-1">1</span>
+                            <small class="text-muted">Prochain à sortir</small>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <span class="ordre-sortie ordre-2">2</span>
+                            <small class="text-muted">Deuxième à sortir</small>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="ordre-sortie ordre-3">3</span>
+                            <small class="text-muted">Troisième à sortir</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <h6 class="text-muted small mb-2">Alertes</h6>
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <i class="bi bi-exclamation-triangle-fill text-danger"></i>
+                            <small class="text-muted">Stock expiré</small>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-clock-fill text-warning"></i>
+                            <small class="text-muted">Proche de la date limite</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <th:block layout:fragment="scripts">
+        <script th:inline="javascript">
+            function changeTypeValorisation(type) {
+                const form = document.getElementById('filterForm');
+                document.getElementById('typeValorisationInput').value = type;
+                form.submit();
+            }
+
+            // Filtrage dynamique Site -> Dépôt -> Emplacement
+            document.addEventListener('DOMContentLoaded', function() {
+                const siteSelect = document.getElementById('siteSelect');
+                const depotSelect = document.getElementById('depotSelect');
+                const emplacementSelect = document.getElementById('emplacementSelect');
+
+                // Quand le site change, mettre à jour les dépôts
+                siteSelect.addEventListener('change', function() {
+                    const siteId = this.value;
+                    
+                    // Réinitialiser dépôt et emplacement
+                    depotSelect.value = '';
+                    emplacementSelect.value = '';
+                    
+                    // Charger les dépôts du site
+                    loadDepots(siteId);
+                    // Charger tous les emplacements (ou ceux du site)
+                    loadEmplacements(null, siteId);
+                });
+
+                // Quand le dépôt change, mettre à jour les emplacements
+                depotSelect.addEventListener('change', function() {
+                    const depotId = this.value;
+                    const siteId = siteSelect.value;
+                    
+                    // Réinitialiser emplacement
+                    emplacementSelect.value = '';
+                    
+                    // Charger les emplacements du dépôt
+                    loadEmplacements(depotId, siteId);
+                });
+
+                function loadDepots(siteId) {
+                    const url = siteId ? '/valorisation-stock/api/depots-by-site?siteId=' + siteId : '/valorisation-stock/api/depots-by-site';
+                    
+                    fetch(url)
+                        .then(response => response.json())
+                        .then(data => {
+                            // Sauvegarder la valeur actuelle
+                            const currentValue = depotSelect.value;
+                            
+                            // Vider et reconstruire les options
+                            depotSelect.innerHTML = '<option value="">Tous les dépôts</option>';
+                            data.forEach(depot => {
+                                const option = document.createElement('option');
+                                option.value = depot.id;
+                                option.textContent = depot.nom;
+                                depotSelect.appendChild(option);
+                            });
+                            
+                            // Restaurer la valeur si elle existe toujours
+                            if (currentValue && data.some(d => d.id == currentValue)) {
+                                depotSelect.value = currentValue;
+                            }
+                            
+                            // Mettre à jour le style
+                            updateSelectStyle(depotSelect);
+                        })
+                        .catch(error => console.error('Erreur lors du chargement des dépôts:', error));
+                }
+
+                function loadEmplacements(depotId, siteId) {
+                    let url = '/valorisation-stock/api/emplacements-by-depot';
+                    if (depotId) {
+                        url += '?depotId=' + depotId;
+                    }
+                    
+                    fetch(url)
+                        .then(response => response.json())
+                        .then(data => {
+                            // Sauvegarder la valeur actuelle
+                            const currentValue = emplacementSelect.value;
+                            
+                            // Vider et reconstruire les options
+                            emplacementSelect.innerHTML = '<option value="">Tous les emplacements</option>';
+                            data.forEach(empl => {
+                                const option = document.createElement('option');
+                                option.value = empl.id;
+                                option.textContent = empl.code + (empl.libelle ? ' - ' + empl.libelle : '');
+                                emplacementSelect.appendChild(option);
+                            });
+                            
+                            // Restaurer la valeur si elle existe toujours
+                            if (currentValue && data.some(e => e.id == currentValue)) {
+                                emplacementSelect.value = currentValue;
+                            }
+                            
+                            // Mettre à jour le style
+                            updateSelectStyle(emplacementSelect);
+                        })
+                        .catch(error => console.error('Erreur lors du chargement des emplacements:', error));
+                }
+
+                function updateSelectStyle(selectElement) {
+                    if (selectElement.value) {
+                        selectElement.classList.add('filter-active');
+                    } else {
+                        selectElement.classList.remove('filter-active');
+                    }
+                }
+            });
+        </script>
+    </th:block>
+</body>
+</html>

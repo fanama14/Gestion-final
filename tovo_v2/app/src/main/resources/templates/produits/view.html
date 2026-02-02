@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Détail Produit</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4><i class="bi bi-box"></i> Détail du produit</h4>
+            <div>
+                <a th:href="@{/produits/edit/{id}(id=${produit.id})}" class="btn btn-warning">
+                    <i class="bi bi-pencil"></i> Modifier
+                </a>
+                <a th:href="@{/produits}" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Retour
+                </a>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Informations générales -->
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="bi bi-info-circle me-2"></i>Informations générales</h5>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-borderless mb-0">
+                            <tr>
+                                <th class="text-muted" style="width: 40%;">Code</th>
+                                <td><code class="fs-6" th:text="${produit.code}"></code></td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted">Libellé</th>
+                                <td th:text="${produit.libelle}"></td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted">Prix unitaire</th>
+                                <td>
+                                    <strong class="text-success" th:text="${#numbers.formatDecimal(produit.prix, 0, 'COMMA', 2, 'POINT') + ' Ar'}"></strong>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted">Unité</th>
+                                <td th:text="${produit.unite?.libelle ?: '-'}"></td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted">Statut</th>
+                                <td>
+                                    <span th:if="${produit.estActif}" class="badge bg-success">
+                                        <i class="bi bi-check-circle me-1"></i>Actif
+                                    </span>
+                                    <span th:unless="${produit.estActif}" class="badge bg-secondary">
+                                        <i class="bi bi-x-circle me-1"></i>Inactif
+                                    </span>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Configuration Stock -->
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="mb-0"><i class="bi bi-gear me-2"></i>Configuration Stock</h5>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-borderless mb-0">
+                            <tr>
+                                <th class="text-muted" style="width: 50%;">Seuil d'alerte</th>
+                                <td>
+                                    <span th:if="${produit.seuilAlerte != null}" class="badge bg-warning text-dark">
+                                        <i class="bi bi-exclamation-triangle me-1"></i>
+                                        <span th:text="${produit.seuilAlerte}"></span> unités
+                                    </span>
+                                    <span th:unless="${produit.seuilAlerte != null}" class="text-muted">Non défini</span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted">Seuil critique</th>
+                                <td>
+                                    <span th:if="${produit.seuilCritique != null}" class="badge bg-danger">
+                                        <i class="bi bi-exclamation-octagon me-1"></i>
+                                        <span th:text="${produit.seuilCritique}"></span> unités
+                                    </span>
+                                    <span th:unless="${produit.seuilCritique != null}" class="text-muted">Non défini</span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted">Méthode de sortie</th>
+                                <td>
+                                    <span class="badge bg-info" th:text="${produit.methodeSortie}"></span>
+                                    <small class="text-muted d-block mt-1">
+                                        <span th:if="${produit.methodeSortie?.name() == 'FIFO'}">Premier entré, premier sorti</span>
+                                        <span th:if="${produit.methodeSortie?.name() == 'LIFO'}">Dernier entré, premier sorti</span>
+                                        <span th:if="${produit.methodeSortie?.name() == 'FEFO'}">Premier expiré, premier sorti</span>
+                                    </small>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gestion Lot & DLC -->
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0"><i class="bi bi-boxes me-2"></i>Gestion Lot & DLC</h5>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-borderless mb-0">
+                            <tr>
+                                <th class="text-muted" style="width: 50%;">Gestion par lot</th>
+                                <td>
+                                    <span th:if="${produit.gestionLot}" class="badge bg-success">
+                                        <i class="bi bi-check-lg me-1"></i>Activée
+                                    </span>
+                                    <span th:unless="${produit.gestionLot}" class="badge bg-secondary">
+                                        <i class="bi bi-x-lg me-1"></i>Désactivée
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted">Gestion DLC</th>
+                                <td>
+                                    <span th:if="${produit.gestionDlc}" class="badge bg-success">
+                                        <i class="bi bi-check-lg me-1"></i>Activée
+                                    </span>
+                                    <span th:unless="${produit.gestionDlc}" class="badge bg-secondary">
+                                        <i class="bi bi-x-lg me-1"></i>Désactivée
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr th:if="${produit.gestionDlc}">
+                                <th class="text-muted">Délai alerte DLC</th>
+                                <td>
+                                    <span class="badge bg-warning text-dark">
+                                        <i class="bi bi-clock me-1"></i>
+                                        <span th:text="${produit.delaiAlerteDlc ?: 30}"></span> jours avant expiration
+                                    </span>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stocks associés -->
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0"><i class="bi bi-stack me-2"></i>Stocks associés</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Code Lot</th>
+                                        <th>Emplacement</th>
+                                        <th class="text-end">Quantité</th>
+                                        <th>DLC</th>
+                                        <th>Statut</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="stock : ${produit.stocks}">
+                                        <td><code th:text="${stock.codeLot ?: '-'}"></code></td>
+                                        <td th:text="${stock.emplacement?.code ?: '-'}"></td>
+                                        <td class="text-end">
+                                            <strong th:text="${stock.quantite}"></strong>
+                                            <small class="text-muted" th:text="${produit.unite?.libelle}"></small>
+                                        </td>
+                                        <td>
+                                            <span th:if="${stock.dateDlc != null}" 
+                                                  th:text="${#temporals.format(stock.dateDlc, 'dd/MM/yyyy')}"
+                                                  th:classappend="${stock.dateDlc.isBefore(#temporals.createToday())} ? 'text-danger fw-bold' : ''"></span>
+                                            <span th:unless="${stock.dateDlc != null}" class="text-muted">-</span>
+                                        </td>
+                                        <td>
+                                            <span th:if="${stock.statut == 'DISPONIBLE'}" class="badge bg-success">Disponible</span>
+                                            <span th:if="${stock.statut == 'RESERVE'}" class="badge bg-info">Réservé</span>
+                                            <span th:if="${stock.statut == 'EXPIRE'}" class="badge bg-danger">Expiré</span>
+                                            <span th:if="${stock.statut == 'BLOQUE'}" class="badge bg-dark">Bloqué</span>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(produit.stocks)}">
+                                        <td colspan="5" class="text-center text-muted py-4">
+                                            <i class="bi bi-inbox"></i> Aucun stock pour ce produit
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lots associés -->
+            <div class="col-12" th:if="${produit.gestionLot}">
+                <div class="card">
+                    <div class="card-header bg-secondary text-white">
+                        <h5 class="mb-0"><i class="bi bi-collection me-2"></i>Lots associés</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Code Lot</th>
+                                        <th>Fournisseur</th>
+                                        <th>Date Fabrication</th>
+                                        <th>Date Expiration</th>
+                                        <th class="text-end">Quantité Totale</th>
+                                        <th>Statut</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="lot : ${produit.lots}">
+                                        <td><code th:text="${lot.codeLot}"></code></td>
+                                        <td th:text="${lot.fournisseur?.nom ?: '-'}"></td>
+                                        <td th:text="${lot.dateFabrication != null ? #temporals.format(lot.dateFabrication, 'dd/MM/yyyy') : '-'}"></td>
+                                        <td>
+                                            <span th:if="${lot.dateExpiration != null}" 
+                                                  th:text="${#temporals.format(lot.dateExpiration, 'dd/MM/yyyy')}"
+                                                  th:classappend="${lot.dateExpiration.isBefore(#temporals.createToday())} ? 'text-danger fw-bold' : ''"></span>
+                                            <span th:unless="${lot.dateExpiration != null}" class="text-muted">-</span>
+                                        </td>
+                                        <td class="text-end">
+                                            <strong th:text="${lot.quantiteTotale}"></strong>
+                                            <small class="text-muted" th:text="${produit.unite?.libelle}"></small>
+                                        </td>
+                                        <td>
+                                            <span th:if="${lot.expire}" class="badge bg-danger">Expiré</span>
+                                            <span th:unless="${lot.expire}" class="badge bg-success">Valide</span>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(produit.lots)}">
+                                        <td colspan="6" class="text-center text-muted py-4">
+                                            <i class="bi bi-inbox"></i> Aucun lot pour ce produit
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

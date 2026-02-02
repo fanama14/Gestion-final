@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Commande Client</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="container-fluid mt-4">
+            <div class="row">
+                <div class="col-md-12">
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb">
+                            <li class="breadcrumb-item"><a href="/commandes-client">Commandes Clients</a></li>
+                            <li class="breadcrumb-item active" th:text="'Commande N°' + ${commande.id}"></li>
+                        </ol>
+                    </nav>
+
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 th:text="'Commande Client N°' + ${commande.id}"></h5>
+                            <span class="badge fs-6"
+                                  th:classappend="${commande.statut == 0 ? 'bg-warning' :
+                                                 commande.statut == 1 ? 'bg-info' :
+                                                 commande.statut == 2 ? 'bg-success' : 'bg-secondary'}"
+                                  th:text="${commande.statutLibelle}">
+                            </span>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h6>Informations générales</h6>
+                                    <table class="table table-sm">
+                                        <tr>
+                                            <td><strong>Date de création:</strong></td>
+                                            <td th:text="${#temporals.format(commande.dateCreation, 'dd/MM/yyyy HH:mm')}"></td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Devis associé:</strong></td>
+                                            <td>
+                                                <a th:href="@{/devis/{id}(id=${commande.factureProforma.id})}"
+                                                   th:text="'Devis N°' + ${commande.factureProforma.id}"></a>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Client:</strong></td>
+                                            <td th:text="${commande.factureProforma.nomClient}"></td>
+                                        </tr>
+                                    </table>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6>Devis associé</h6>
+                                    <div class="border p-3">
+                                        <p><strong>Montant total:</strong>
+                                           <span th:text="${#numbers.formatDecimal(commande.factureProforma.montantTotal, 1, 2)} + ' Ar'"></span>
+                                        </p>
+                                        <div th:if="${commande.factureProforma.lignes != null}">
+                                            <strong>Lignes du devis:</strong>
+                                            <ul class="list-unstyled mt-2">
+                                                <li th:each="ligne : ${commande.factureProforma.lignes}">
+                                                    <span th:text="${ligne.produit.libelle}"></span>
+                                                    (Qté: <span th:text="${ligne.quantite}"></span>,
+                                                     Prix: <span th:text="${#numbers.formatDecimal(ligne.prixUnitaire, 1, 2)} + ' Ar'"></span>)
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <hr>
+
+                            <!-- Section Réservations de Stock -->
+                            <div th:if="${hasReservations != null and hasReservations}" class="mb-4">
+                                <h6 class="mb-3">
+                                    <i class="bi bi-bookmark-check text-info me-2"></i>Réservations de Stock
+                                </h6>
+                                <div class="card border-info">
+                                    <div class="card-body">
+                                        <div class="alert alert-info mb-3">
+                                            <i class="bi bi-info-circle me-2"></i>
+                                            Cette commande a des stocks réservés. Les quantités sont bloquées jusqu'à la livraison.
+                                        </div>
+                                        <div class="table-responsive">
+                                            <table class="table table-sm table-hover">
+                                                <thead class="table-light">
+                                                    <tr>
+                                                        <th>ID Réservation</th>
+                                                        <th>Date</th>
+                                                        <th>Stock (Lot)</th>
+                                                        <th>Quantité</th>
+                                                        <th class="text-center">Statut</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr th:each="reservation : ${reservations}" th:if="${reservation.estActif}">
+                                                        <td>
+                                                            <a th:href="@{/reservations/view/{id}(id=${reservation.id})}" 
+                                                               th:text="'#' + ${reservation.id}">
+                                                            </a>
+                                                        </td>
+                                                        <td th:text="${#temporals.format(reservation.dateCreation, 'dd/MM/yyyy')}"></td>
+                                                        <td>
+                                                            <span th:if="${reservation.mvtStock != null and reservation.mvtStock.stock != null}">
+                                                                <span th:text="${reservation.mvtStock.stock.produit.libelle}"></span>
+                                                                <small class="text-muted" th:if="${reservation.mvtStock.stock.codeLot != null}">
+                                                                    (Lot: <span th:text="${reservation.mvtStock.stock.codeLot}"></span>)
+                                                                </small>
+                                                            </span>
+                                                            <span th:if="${reservation.mvtStock == null}" class="text-muted">-</span>
+                                                        </td>
+                                                        <td>
+                                                            <span th:if="${reservation.mvtStock != null}" 
+                                                                  class="badge bg-primary"
+                                                                  th:text="${reservation.mvtStock.quantite}">
+                                                            </span>
+                                                        </td>
+                                                        <td class="text-center">
+                                                            <span class="badge bg-success">Actif</span>
+                                                        </td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <hr>
+
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <span th:if="${commande.statut == 0}" class="text-warning">
+                                        <i class="fas fa-clock"></i> En attente de confirmation
+                                    </span>
+                                    <span th:if="${commande.statut == 1}" class="text-info">
+                                        <i class="fas fa-check-circle"></i> Confirmée - Prête pour livraison
+                                    </span>
+                                    <span th:if="${commande.statut == 2}" class="text-success">
+                                        <i class="fas fa-truck"></i> Livrée
+                                    </span>
+                                </div>
+
+                                <div class="btn-group" role="group">
+                                    <form th:if="${commande.statut == 0}"
+                                          th:action="@{/commandes-client/{id}/confirmer(id=${commande.id})}"
+                                          th:method="post"
+                                          class="d-inline-flex align-items-center gap-2">
+                                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="creerReservation" id="creerReservation" checked>
+                                            <label class="form-check-label" for="creerReservation">
+                                                <small>Réserver le stock</small>
+                                            </label>
+                                        </div>
+                                        <button type="submit" class="btn btn-success">
+                                            <i class="fas fa-check"></i> Confirmer la commande
+                                        </button>
+                                    </form>
+                                    <!-- Bouton pour créer réservations manuellement si commande confirmée sans réservation -->
+                                    <form th:if="${commande.statut == 1 and !hasReservations}"
+                                          th:action="@{/commandes-client/{id}/creer-reservations(id=${commande.id})}"
+                                          method="post"
+                                          style="display:inline"
+                                          onsubmit="return confirm('Créer les réservations de stock pour cette commande ?');">
+                                        <button type="submit" class="btn btn-info">
+                                            <i class="bi bi-bookmark-plus"></i> Créer réservations
+                                        </button>
+                                    </form>
+                                    <a th:if="${commande.statut == 1}"
+                                       th:href="@{/livraison/commande/{id}/preparer(id=${commande.id})}"
+                                       class="btn btn-warning">
+                                        <i class="fas fa-truck"></i> Préparer la livraison
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Demande d'achat</title>
+    <style>
+        .article-line {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+        }
+        .btn-remove-line {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4>
+                <i class="bi bi-clipboard-check"></i>
+                <span th:text="${demande.id != null} ? 'Modifier la demande' : 'Nouvelle demande d\'achat'"></span>
+            </h4>
+            <a th:href="@{/demandes-achat}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Retour
+            </a>
+        </div>
+
+        <form th:action="@{/demandes-achat/save}" method="post" th:object="${demande}" id="demandeForm">
+            <input type="hidden" th:field="*{id}">
+            
+            <div class="row">
+                <!-- Colonne gauche : Informations générales -->
+                <div class="col-md-6">
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h5 class="mb-0">Informations générales</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <label for="description" class="form-label">
+                                    <i class="bi bi-card-text"></i> Justification / Motif de la demande 
+                                    <span class="text-danger">*</span>
+                                </label>
+                                <textarea class="form-control" id="description" th:field="*{description}" 
+                                          rows="4" required 
+                                          placeholder="Expliquez pourquoi vous avez besoin de ces articles..."></textarea>
+                                <small class="form-text text-muted">La justification est obligatoire pour toute demande d'achat</small>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="urgence" class="form-label">
+                                    <i class="bi bi-exclamation-triangle"></i> Niveau d'urgence
+                                </label>
+                                <select class="form-select" id="urgence" name="idUrgence">
+                                    <option value="">Sélectionner une urgence</option>
+                                    <option th:each="u : ${urgences}" 
+                                            th:value="${u.id}" 
+                                            th:text="${u.libelle}"
+                                            th:selected="${demande.urgence != null and demande.urgence.id == u.id}"></option>
+                                </select>
+                            </div>
+
+                            <div class="alert alert-info">
+                                <i class="bi bi-info-circle"></i>
+                                <strong>Information :</strong> Une notification sera automatiquement envoyée aux responsables après la soumission de votre demande.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Historique (visible uniquement en mode édition) -->
+                    <div class="card" th:if="${demande.id != null && demande.historiques != null}">
+                        <div class="card-header">
+                            <h5 class="mb-0"><i class="bi bi-clock-history"></i> Historique des validations</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="timeline">
+                                <div th:each="hist : ${demande.historiques}" class="mb-3 p-3 bg-light rounded">
+                                    <div class="d-flex justify-content-between">
+                                        <strong th:text="${hist.utilisateur?.nom}"></strong>
+                                        <small class="text-muted" th:text="${#temporals.format(hist.dateCreation, 'dd/MM/yyyy HH:mm')}"></small>
+                                    </div>
+                                    <div class="mt-2">
+                                        <span class="badge" 
+                                              th:classappend="'badge-status-' + ${hist.statut}">
+                                            <span th:text="${hist.statut == 0} ? 'Brouillon' : ${hist.statut == 1} ? 'En attente' : ${hist.statut == 2} ? 'Validée' : ${hist.statut == 3} ? 'Rejetée' : 'Inconnu'"></span>
+                                        </span>
+                                    </div>
+                                    <p class="mb-0 mt-2" th:text="${hist.description}"></p>
+                                </div>
+                                <div th:if="${#lists.isEmpty(demande.historiques)}" class="text-center text-muted">
+                                    <i class="bi bi-inbox"></i> Aucun historique
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Colonne droite : Articles -->
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="bi bi-box-seam"></i> Articles demandés</h5>
+                            <button type="button" class="btn btn-sm btn-success" onclick="ajouterLigne()">
+                                <i class="bi bi-plus-lg"></i> Ajouter un article
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <div id="lignes-container">
+                                <!-- Les lignes d'articles seront ajoutées ici -->
+                                <div th:if="${demande.lignes == null || #lists.isEmpty(demande.lignes)}" class="text-center text-muted py-4">
+                                    <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+                                    <p class="mt-2">Aucun article ajouté. Cliquez sur "Ajouter un article" pour commencer.</p>
+                                </div>
+                                
+                                <!-- Lignes existantes (mode édition) -->
+                                <div th:each="ligne, iterStat : ${demande.lignes}" class="article-line position-relative">
+                                    <button type="button" class="btn btn-sm btn-danger btn-remove-line" onclick="this.parentElement.remove()">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                    <div class="row">
+                                        <div class="col-md-7 mb-2">
+                                            <label class="form-label">Article</label>
+                                            <select class="form-select" th:name="${'lignes[' + iterStat.index + '].article.id'}" required>
+                                                <option value="">-- Sélectionner --</option>
+                                                <option th:each="art : ${articles}" 
+                                                        th:value="${art.id}" 
+                                                        th:text="${art.libelle}"
+                                                        th:selected="${ligne.article != null && ligne.article.id == art.id}">
+                                                </option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-5 mb-2">
+                                            <label class="form-label">Quantité</label>
+                                            <input type="number" class="form-control" 
+                                                   th:name="${'lignes[' + iterStat.index + '].quantite'}" 
+                                                   th:value="${ligne.quantite}"
+                                                   min="1" required>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="alert alert-warning mt-3">
+                                <i class="bi bi-exclamation-triangle"></i>
+                                Vous devez ajouter au moins un article pour soumettre la demande.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Boutons d'action -->
+            <div class="card mt-4">
+                <div class="card-body">
+                    <div class="d-flex gap-2 justify-content-end">
+                        <a th:href="@{/demandes-achat}" class="btn btn-secondary">
+                            <i class="bi bi-x-lg"></i> Annuler
+                        </a>
+                        <button type="submit" class="btn btn-primary" name="action" value="enregistrer">
+                            <i class="bi bi-save"></i> Enregistrer (Brouillon)
+                        </button>
+                        <button type="submit" class="btn btn-success" name="action" value="soumettre"
+                                onclick="return confirm('Êtes-vous sûr de vouloir soumettre cette demande pour validation ?')">
+                            <i class="bi bi-send"></i> Enregistrer et soumettre
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <!-- Template pour nouvelle ligne (caché) -->
+        <template id="ligne-template">
+            <div class="article-line position-relative">
+                <button type="button" class="btn btn-sm btn-danger btn-remove-line" onclick="this.parentElement.remove()">
+                    <i class="bi bi-trash"></i>
+                </button>
+                <div class="row">
+                    <div class="col-md-7 mb-2">
+                        <label class="form-label">Article <span class="text-danger">*</span></label>
+                        <select class="form-select ligne-article" name="lignes[INDEX].article.id" required>
+                            <option value="">-- Sélectionner un article --</option>
+                            <option th:each="art : ${articles}" th:value="${art.id}" th:text="${art.libelle}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-5 mb-2">
+                        <label class="form-label">Quantité <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control ligne-quantite" name="lignes[INDEX].quantite" 
+                               min="1" value="1" required>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <script th:inline="javascript">
+            let ligneIndex = /*[[${demande.lignes != null ? #lists.size(demande.lignes) : 0}]]*/ 0;
+
+            function ajouterLigne() {
+                const template = document.getElementById('ligne-template');
+                const container = document.getElementById('lignes-container');
+                
+                // Supprimer le message "aucun article"
+                const emptyMessage = container.querySelector('.text-center.text-muted');
+                if (emptyMessage) {
+                    emptyMessage.remove();
+                }
+                
+                // Cloner le template
+                const clone = template.content.cloneNode(true);
+                
+                // Remplacer INDEX par le numéro de ligne
+                const html = clone.firstElementChild.outerHTML.replace(/INDEX/g, ligneIndex);
+                container.insertAdjacentHTML('beforeend', html);
+                
+                ligneIndex++;
+            }
+        </script>
+    </div>
+</body>
+</html>

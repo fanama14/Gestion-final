@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title layout:title-pattern="$CONTENT_TITLE - Inventis Pro">Inventis Pro</title>
+    
+    <!-- Google Fonts - Poppins -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+</head>
+<body>
+    <div class="wrapper">
+        <!-- Navbar Principal -->
+        <nav id="main-navbar">
+            <!-- Logo & Marque -->
+            <div class="navbar-brand-section">
+                <div class="navbar-logo">
+                    <i class="bi bi-gem"></i>
+                </div>
+                <div>
+                    <h1 class="navbar-title">Inventis Pro</h1>
+                    <p class="navbar-subtitle">Gestion Commerciale</p>
+                </div>
+            </div>
+
+            <!-- Navigation Principale -->
+            <div class="navbar-nav-main">
+                <!-- Accueil -->
+                <a th:href="@{/dashboard}" class="nav-dropdown-toggle">
+                    <i class="bi bi-grid-1x2-fill"></i>
+                    <span>Accueil</span>
+                </a>
+
+                <!-- KPI -->
+                <a th:href="@{/kpi}" class="nav-dropdown-toggle">
+                    <i class="bi bi-bar-chart-line-fill"></i>
+                    <span>Analytics</span>
+                </a>
+
+                <!-- Module Achats -->
+                <div class="nav-dropdown" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_ACHAT', 'MAGASINIER')">
+                    <button class="nav-dropdown-toggle">
+                        <i class="bi bi-cart-fill"></i>
+                        <span>Approvisionnement</span>
+                        <i class="bi bi-chevron-down" style="font-size: 0.7rem; margin-left: auto;"></i>
+                    </button>
+                    <div class="nav-dropdown-menu">
+                        <span class="nav-section-label">Gestion Achats</span>
+                        <a th:href="@{/demandes-achat}" class="nav-dropdown-item" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_ACHAT')">
+                            <i class="bi bi-clipboard-plus"></i>
+                            <span>Demandes d'achat</span>
+                        </a>
+                        <a th:href="@{/demandes-achat/new}" class="nav-dropdown-item" sec:authorize="hasAuthority('MAGASINIER')">
+                            <i class="bi bi-plus-circle"></i>
+                            <span>Nouvelle demande</span>
+                        </a>
+                        <a th:href="@{/bons-commande}" class="nav-dropdown-item" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_ACHAT')">
+                            <i class="bi bi-file-earmark-ruled"></i>
+                            <span>Bons de commande</span>
+                        </a>
+                        <div class="nav-dropdown-divider"></div>
+                        <span class="nav-section-label">Réception</span>
+                        <a th:href="@{/bon-reception}" class="nav-dropdown-item" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_ACHAT', 'MAGASINIER')">
+                            <i class="bi bi-box-arrow-in-down"></i>
+                            <span>Réceptions</span>
+                        </a>
+                        <a th:href="@{/bon-reception/contestations}" class="nav-dropdown-item" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_ACHAT', 'MAGASINIER')">
+                            <i class="bi bi-exclamation-diamond"></i>
+                            <span>Contestations</span>
+                            <span th:if="${contestationsCount != null and contestationsCount > 0}" 
+                                  class="badge bg-danger ms-auto" th:text="${contestationsCount}">0</span>
+                        </a>
+                        <div class="nav-dropdown-divider"></div>
+                        <span class="nav-section-label">Référentiels</span>
+                        <a th:href="@{/factures-fournisseur}" class="nav-dropdown-item" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_FINANCE', 'RESPONSABLE_ACHAT')">
+                            <i class="bi bi-receipt-cutoff"></i>
+                            <span>Factures fournisseur</span>
+                        </a>
+                        <a th:href="@{/fournisseurs}" class="nav-dropdown-item" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_ACHAT')">
+                            <i class="bi bi-building"></i>
+                            <span>Fournisseurs</span>
+                        </a>
+                        <a th:href="@{/articles}" class="nav-dropdown-item" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_ACHAT')">
+                            <i class="bi bi-tag"></i>
+                            <span>Catalogue Articles</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Module Ventes -->
+                <div class="nav-dropdown" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_VENTES', 'CAISSIER', 'MAGASINIER')">
+                    <button class="nav-dropdown-toggle">
+                        <i class="bi bi-shop"></i>
+                        <span>Commercial</span>
+                        <i class="bi bi-chevron-down" style="font-size: 0.7rem; margin-left: auto;"></i>
+                    </button>
+                    <div class="nav-dropdown-menu">
+                        <span class="nav-section-label">Relations Clients</span>
+                        <a th:href="@{/clients}" class="nav-dropdown-item" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_VENTES', 'CAISSIER')">
+                            <i class="bi bi-person-lines-fill"></i>
+                            <span>Fichier Clients</span>
+                        </a>
+                        <a th:href="@{/devis}" class="nav-dropdown-item" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_VENTES')">
+                            <i class="bi bi-file-earmark-text"></i>
+                            <span>Devis & Propositions</span>
+                        </a>
+                        <div class="nav-dropdown-divider"></div>
+                        <span class="nav-section-label">Traitement Commandes</span>
+                        <a th:href="@{/commandes-client}" class="nav-dropdown-item" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_VENTES', 'CAISSIER')">
+                            <i class="bi bi-basket2-fill"></i>
+                            <span>Commandes clients</span>
+                        </a>
+                        <a th:href="@{/livraison/commandes-a-livrer}" class="nav-dropdown-item" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_VENTES', 'MAGASINIER')">
+                            <i class="bi bi-truck"></i>
+                            <span>Expéditions</span>
+                        </a>
+                        <div class="nav-dropdown-divider"></div>
+                        <span class="nav-section-label">Finance</span>
+                        <a th:href="@{/facturation/factures}" class="nav-dropdown-item" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_VENTES', 'CAISSIER')">
+                            <i class="bi bi-receipt"></i>
+                            <span>Factures clients</span>
+                        </a>
+                        <a th:href="@{/paiements}" class="nav-dropdown-item" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_FINANCE', 'CAISSIER')">
+                            <i class="bi bi-cash-stack"></i>
+                            <span>Encaissements</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Module Stock -->
+                <div class="nav-dropdown" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_STOCK', 'MAGASINIER', 'RESPONSABLE_FINANCE')">
+                    <button class="nav-dropdown-toggle">
+                        <i class="bi bi-box-seam-fill"></i>
+                        <span>Logistique</span>
+                        <i class="bi bi-chevron-down" style="font-size: 0.7rem; margin-left: auto;"></i>
+                    </button>
+                    <div class="nav-dropdown-menu">
+                        <span class="nav-section-label">Pilotage Stock</span>
+                        <a th:href="@{/stocks/dashboard}" class="nav-dropdown-item" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_STOCK', 'MAGASINIER')">
+                            <i class="bi bi-speedometer2"></i>
+                            <span>Tableau de bord stock</span>
+                        </a>
+                        <a th:href="@{/valorisation-stock}" class="nav-dropdown-item" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_STOCK', 'RESPONSABLE_FINANCE')">
+                            <i class="bi bi-currency-exchange"></i>
+                            <span>Valorisation</span>
+                        </a>
+                        <div class="nav-dropdown-divider"></div>
+                        <span class="nav-section-label">Gestion Produits</span>
+                        <a th:href="@{/produits}" class="nav-dropdown-item" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_STOCK')">
+                            <i class="bi bi-box"></i>
+                            <span>Produits</span>
+                        </a>
+                        <a th:href="@{/stocks}" class="nav-dropdown-item" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_STOCK', 'MAGASINIER')">
+                            <i class="bi bi-boxes"></i>
+                            <span>État des stocks</span>
+                        </a>
+                        <a th:href="@{/lots}" class="nav-dropdown-item" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_STOCK', 'MAGASINIER')">
+                            <i class="bi bi-collection"></i>
+                            <span>Traçabilité lots</span>
+                        </a>
+                        <div class="nav-dropdown-divider"></div>
+                        <span class="nav-section-label">Opérations</span>
+                        <a th:href="@{/mouvements}" class="nav-dropdown-item" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_STOCK', 'MAGASINIER')">
+                            <i class="bi bi-arrow-left-right"></i>
+                            <span>Mouvements</span>
+                        </a>
+                        <a th:href="@{/transferts}" class="nav-dropdown-item" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_STOCK', 'MAGASINIER')">
+                            <i class="bi bi-arrow-repeat"></i>
+                            <span>Transferts inter-dépôts</span>
+                        </a>
+                        <a th:href="@{/reservations}" class="nav-dropdown-item" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_STOCK', 'MAGASINIER')">
+                            <i class="bi bi-bookmark-check"></i>
+                            <span>Réservations</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Module Entrepôts -->
+                <div class="nav-dropdown" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_STOCK', 'MAGASINIER')">
+                    <button class="nav-dropdown-toggle">
+                        <i class="bi bi-building-fill"></i>
+                        <span>Infrastructure</span>
+                        <i class="bi bi-chevron-down" style="font-size: 0.7rem; margin-left: auto;"></i>
+                    </button>
+                    <div class="nav-dropdown-menu">
+                        <span class="nav-section-label">Sites & Dépôts</span>
+                        <a th:href="@{/sites}" class="nav-dropdown-item" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_STOCK')">
+                            <i class="bi bi-geo-alt"></i>
+                            <span>Sites géographiques</span>
+                        </a>
+                        <a th:href="@{/depots}" class="nav-dropdown-item" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_STOCK', 'MAGASINIER')">
+                            <i class="bi bi-house-door"></i>
+                            <span>Entrepôts</span>
+                        </a>
+                        <a th:href="@{/emplacements}" class="nav-dropdown-item" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_STOCK', 'MAGASINIER')">
+                            <i class="bi bi-pin-map"></i>
+                            <span>Emplacements</span>
+                        </a>
+                        <div class="nav-dropdown-divider"></div>
+                        <span class="nav-section-label">Configuration</span>
+                        <a th:href="@{/unites}" class="nav-dropdown-item" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_STOCK')">
+                            <i class="bi bi-rulers"></i>
+                            <span>Unités de mesure</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Module Inventaires -->
+                <div class="nav-dropdown" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_INVENTAIRE', 'MAGASINIER')">
+                    <button class="nav-dropdown-toggle">
+                        <i class="bi bi-clipboard2-check-fill"></i>
+                        <span>Contrôle</span>
+                        <i class="bi bi-chevron-down" style="font-size: 0.7rem; margin-left: auto;"></i>
+                    </button>
+                    <div class="nav-dropdown-menu">
+                        <span class="nav-section-label">Inventaires</span>
+                        <a th:href="@{/inventaires/campagnes}" class="nav-dropdown-item" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_INVENTAIRE', 'MAGASINIER')">
+                            <i class="bi bi-calendar-check"></i>
+                            <span>Campagnes d'inventaire</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Administration -->
+                <div class="nav-dropdown" sec:authorize="hasAuthority('ADMIN')">
+                    <button class="nav-dropdown-toggle">
+                        <i class="bi bi-gear-fill"></i>
+                        <span>Paramètres</span>
+                        <i class="bi bi-chevron-down" style="font-size: 0.7rem; margin-left: auto;"></i>
+                    </button>
+                    <div class="nav-dropdown-menu">
+                        <span class="nav-section-label">Sécurité</span>
+                        <a th:href="@{/utilisateurs}" class="nav-dropdown-item">
+                            <i class="bi bi-people-fill"></i>
+                            <span>Gestion utilisateurs</span>
+                        </a>
+                        <div class="nav-dropdown-divider"></div>
+                        <span class="nav-section-label">Audit</span>
+                        <a th:href="@{/export}" class="nav-dropdown-item">
+                            <i class="bi bi-download"></i>
+                            <span>Export données</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section Utilisateur -->
+            <div class="navbar-user-section">
+                <div class="user-info">
+                    <div class="user-avatar" th:text="${#strings.toUpperCase(#strings.substring(#authentication.name, 0, 1))}">U</div>
+                    <span class="user-name" th:text="${#authentication.name}">Utilisateur</span>
+                </div>
+                <form th:action="@{/logout}" method="post" class="d-inline">
+                    <button type="submit" class="btn-logout">
+                        <i class="bi bi-power"></i>
+                        <span>Quitter</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Bouton Menu Mobile -->
+            <button class="navbar-mobile-toggle" id="mobileMenuToggle">
+                <i class="bi bi-list"></i>
+            </button>
+        </nav>
+
+        <!-- Menu Mobile -->
+        <div class="mobile-menu" id="mobileMenu">
+            <!-- En-tête avec info utilisateur -->
+            <div class="mobile-menu-header">
+                <div class="user-avatar" th:text="${#strings.toUpperCase(#strings.substring(#authentication.name, 0, 1))}">U</div>
+                <div class="user-details">
+                    <span class="user-name" th:text="${#authentication.name}">Utilisateur</span>
+                    <span class="user-role">Connecté</span>
+                </div>
+            </div>
+            
+            <div class="mobile-menu-content">
+                <!-- Navigation principale -->
+                <div class="mobile-nav-section">
+                    <div class="mobile-nav-title">Navigation</div>
+                    <a th:href="@{/dashboard}" class="mobile-nav-link">
+                        <i class="bi bi-grid-1x2-fill"></i>
+                        <span>Tableau de bord</span>
+                    </a>
+                    <a th:href="@{/kpi}" class="mobile-nav-link">
+                        <i class="bi bi-bar-chart-line-fill"></i>
+                        <span>Indicateurs KPI</span>
+                    </a>
+                </div>
+
+                <!-- Approvisionnement -->
+                <div class="mobile-nav-section" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_ACHAT', 'MAGASINIER')">
+                    <div class="mobile-nav-title">Approvisionnement</div>
+                    <a th:href="@{/demandes-achat}" class="mobile-nav-link" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_ACHAT')">
+                        <i class="bi bi-clipboard-plus"></i>
+                        <span>Demandes d'achat</span>
+                    </a>
+                    <a th:href="@{/bons-commande}" class="mobile-nav-link" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_ACHAT')">
+                        <i class="bi bi-file-earmark-ruled"></i>
+                        <span>Bons de commande</span>
+                    </a>
+                    <a th:href="@{/bon-reception}" class="mobile-nav-link" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_ACHAT', 'MAGASINIER')">
+                        <i class="bi bi-box-arrow-in-down"></i>
+                        <span>Réceptions</span>
+                    </a>
+                    <a th:href="@{/factures-fournisseur}" class="mobile-nav-link" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_FINANCE', 'RESPONSABLE_ACHAT')">
+                        <i class="bi bi-receipt-cutoff"></i>
+                        <span>Factures fournisseur</span>
+                    </a>
+                    <a th:href="@{/fournisseurs}" class="mobile-nav-link" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_ACHAT')">
+                        <i class="bi bi-building"></i>
+                        <span>Fournisseurs</span>
+                    </a>
+                    <a th:href="@{/articles}" class="mobile-nav-link" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_ACHAT')">
+                        <i class="bi bi-tag"></i>
+                        <span>Articles</span>
+                    </a>
+                </div>
+
+                <!-- Commercial -->
+                <div class="mobile-nav-section" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_VENTES', 'CAISSIER', 'MAGASINIER')">
+                    <div class="mobile-nav-title">Commercial</div>
+                    <a th:href="@{/clients}" class="mobile-nav-link" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_VENTES', 'CAISSIER')">
+                        <i class="bi bi-person-lines-fill"></i>
+                        <span>Fichier clients</span>
+                    </a>
+                    <a th:href="@{/devis}" class="mobile-nav-link" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_VENTES')">
+                        <i class="bi bi-file-earmark-text"></i>
+                        <span>Devis</span>
+                    </a>
+                    <a th:href="@{/commandes-client}" class="mobile-nav-link" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_VENTES', 'CAISSIER')">
+                        <i class="bi bi-basket2-fill"></i>
+                        <span>Commandes clients</span>
+                    </a>
+                    <a th:href="@{/livraison/commandes-a-livrer}" class="mobile-nav-link" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_VENTES', 'MAGASINIER')">
+                        <i class="bi bi-truck"></i>
+                        <span>Livraisons</span>
+                    </a>
+                    <a th:href="@{/facturation/factures}" class="mobile-nav-link" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_VENTES', 'CAISSIER')">
+                        <i class="bi bi-receipt"></i>
+                        <span>Facturation</span>
+                    </a>
+                    <a th:href="@{/paiements}" class="mobile-nav-link" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_FINANCE', 'CAISSIER')">
+                        <i class="bi bi-cash-stack"></i>
+                        <span>Paiements</span>
+                    </a>
+                </div>
+
+                <!-- Logistique -->
+                <div class="mobile-nav-section" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_STOCK', 'MAGASINIER')">
+                    <div class="mobile-nav-title">Logistique</div>
+                    <a th:href="@{/stocks/dashboard}" class="mobile-nav-link">
+                        <i class="bi bi-speedometer2"></i>
+                        <span>Dashboard stock</span>
+                    </a>
+                    <a th:href="@{/produits}" class="mobile-nav-link" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_STOCK')">
+                        <i class="bi bi-box"></i>
+                        <span>Produits</span>
+                    </a>
+                    <a th:href="@{/stocks}" class="mobile-nav-link">
+                        <i class="bi bi-boxes"></i>
+                        <span>État des stocks</span>
+                    </a>
+                    <a th:href="@{/lots}" class="mobile-nav-link">
+                        <i class="bi bi-collection"></i>
+                        <span>Lots</span>
+                    </a>
+                    <a th:href="@{/mouvements}" class="mobile-nav-link">
+                        <i class="bi bi-arrow-left-right"></i>
+                        <span>Mouvements</span>
+                    </a>
+                    <a th:href="@{/transferts}" class="mobile-nav-link">
+                        <i class="bi bi-arrow-repeat"></i>
+                        <span>Transferts</span>
+                    </a>
+                </div>
+
+                <!-- Infrastructure -->
+                <div class="mobile-nav-section" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_STOCK')">
+                    <div class="mobile-nav-title">Infrastructure</div>
+                    <a th:href="@{/sites}" class="mobile-nav-link">
+                        <i class="bi bi-geo-alt"></i>
+                        <span>Sites</span>
+                    </a>
+                    <a th:href="@{/depots}" class="mobile-nav-link">
+                        <i class="bi bi-house-door"></i>
+                        <span>Dépôts</span>
+                    </a>
+                    <a th:href="@{/emplacements}" class="mobile-nav-link">
+                        <i class="bi bi-pin-map"></i>
+                        <span>Emplacements</span>
+                    </a>
+                </div>
+
+                <!-- Inventaires -->
+                <div class="mobile-nav-section" sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_INVENTAIRE', 'MAGASINIER')">
+                    <div class="mobile-nav-title">Inventaires</div>
+                    <a th:href="@{/inventaires/campagnes}" class="mobile-nav-link">
+                        <i class="bi bi-calendar-check"></i>
+                        <span>Campagnes</span>
+                    </a>
+                </div>
+
+                <!-- Administration -->
+                <div class="mobile-nav-section" sec:authorize="hasAuthority('ADMIN')">
+                    <div class="mobile-nav-title">Administration</div>
+                    <a th:href="@{/utilisateurs}" class="mobile-nav-link">
+                        <i class="bi bi-people-fill"></i>
+                        <span>Utilisateurs</span>
+                    </a>
+                    <a th:href="@{/export}" class="mobile-nav-link">
+                        <i class="bi bi-download"></i>
+                        <span>Export audit</span>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Bouton déconnexion -->
+            <form th:action="@{/logout}" method="post">
+                <button type="submit" class="mobile-logout">
+                    <i class="bi bi-box-arrow-left"></i>
+                    <span>Se déconnecter</span>
+                </button>
+            </form>
+        </div>
+
+        <!-- Contenu Principal -->
+        <div id="content">
+            <div class="container-fluid p-4">
+                <!-- Messages Flash -->
+                <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="bi bi-check-circle-fill"></i>
+                    <span th:text="${success}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    <span th:text="${error}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+
+                <!-- Contenu de la page -->
+                <div layout:fragment="content"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Font Awesome JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/js/all.min.js"></script>
+    
+    <script>
+        // Menu Mobile Toggle
+        document.getElementById('mobileMenuToggle')?.addEventListener('click', function() {
+            document.getElementById('mobileMenu').classList.toggle('active');
+            this.querySelector('i').classList.toggle('bi-list');
+            this.querySelector('i').classList.toggle('bi-x-lg');
+        });
+
+        // Fermer le menu mobile en cliquant sur un lien
+        document.querySelectorAll('.mobile-nav-link').forEach(link => {
+            link.addEventListener('click', function() {
+                document.getElementById('mobileMenu').classList.remove('active');
+                const toggle = document.getElementById('mobileMenuToggle');
+                if (toggle) {
+                    toggle.querySelector('i').classList.add('bi-list');
+                    toggle.querySelector('i').classList.remove('bi-x-lg');
+                }
+            });
+        });
+    </script>
+    
+    <!-- Scripts spécifiques aux pages -->
+    <th:block layout:fragment="scripts"></th:block>
+</body>
+</html>

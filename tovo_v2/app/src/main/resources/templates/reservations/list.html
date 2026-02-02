@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Gestion des Reservations</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <!-- En-tete -->
+        <div class="page-header mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <h4 class="page-title mb-0" th:text="${titre}">Reservations de Stock</h4>
+                    <p class="text-muted mb-0">Gestion des reservations pour les commandes</p>
+                </div>
+                <div class="col-md-6 text-end">
+                    <a th:href="@{/reservations/new}" class="btn btn-primary">
+                        <i class="bi bi-plus-lg me-1"></i> Nouvelle reservation
+                    </a>
+                    <a th:href="@{/reservations}" class="btn btn-outline-secondary ms-2">
+                        <i class="bi bi-list me-1"></i> Toutes
+                    </a>
+                    <a th:href="@{/reservations(statut='ACTIVE')}" class="btn btn-outline-info ms-2">
+                        <i class="bi bi-check-circle me-1"></i> Actives
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistiques -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="card h-100 border-primary">
+                    <div class="card-body text-center">
+                        <h3 class="text-primary mb-1" th:text="${countTotal ?: 0}">0</h3>
+                        <p class="text-muted mb-0">Total reservations</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 border-success">
+                    <div class="card-body text-center">
+                        <h3 class="text-success mb-1" th:text="${countActives ?: 0}">0</h3>
+                        <p class="text-muted mb-0">Actives</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 border-secondary">
+                    <div class="card-body text-center">
+                        <h3 class="text-secondary mb-1" th:text="${(countTotal ?: 0) - (countActives ?: 0)}">0</h3>
+                        <p class="text-muted mb-0">Terminees/Liberees</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tableau -->
+        <div class="card">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0">Liste des reservations</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>ID</th>
+                                <th>Date creation</th>
+                                <th>Produit</th>
+                                <th>Code Lot</th>
+                                <th class="text-center">Quantite</th>
+                                <th class="text-center">Statut</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="res : ${reservations}">
+                                <td>
+                                    <span class="fw-medium" th:text="${res.id}">-</span>
+                                </td>
+                                <td>
+                                    <span th:if="${res.dateCreation}" th:text="${#temporals.format(res.dateCreation, 'dd/MM/yyyy')}">-</span>
+                                    <span th:if="${res.dateCreation == null}" class="text-muted">-</span>
+                                </td>
+                                <td>
+                                    <span th:text="${res.produitLibelle ?: '-'}">-</span>
+                                </td>
+                                <td>
+                                    <code th:text="${res.stockCodeLot ?: '-'}">-</code>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-info" th:text="${res.quantiteReservee ?: '-'}">-</span>
+                                </td>
+                                <td class="text-center">
+                                    <span th:if="${res.estActif}" class="badge bg-success">Active</span>
+                                    <span th:if="${!res.estActif}" class="badge bg-secondary">Terminee</span>
+                                </td>
+                                <td class="text-end">
+                                    <div class="btn-group btn-group-sm">
+                                        <a th:href="@{/reservations/view/{id}(id=${res.id})}" class="btn btn-outline-primary" title="Voir">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <form th:if="${res.estActif}" th:action="@{/reservations/liberer/{id}(id=${res.id})}" method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-outline-warning btn-sm" title="Liberer" 
+                                                    onclick="return confirm('Liberer cette reservation?')">
+                                                <i class="bi bi-unlock"></i>
+                                            </button>
+                                        </form>
+                                        <form th:if="${res.estActif}" th:action="@{/reservations/confirmer/{id}(id=${res.id})}" method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-outline-success btn-sm" title="Confirmer sortie" 
+                                                    onclick="return confirm('Confirmer et effectuer la sortie de stock?')">
+                                                <i class="bi bi-check-lg"></i>
+                                            </button>
+                                        </form>
+                                        <a th:href="@{/reservations/delete/{id}(id=${res.id})}" class="btn btn-outline-danger" title="Supprimer" 
+                                           onclick="return confirm('Supprimer cette reservation?')">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(reservations)}">
+                                <td colspan="7" class="text-center text-muted py-4">
+                                    <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                                    Aucune reservation
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

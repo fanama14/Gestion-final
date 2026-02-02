@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Contester la Réception</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="fas fa-exclamation-triangle text-warning me-2"></i>
+            Contester Bon de Réception #[[${bonReception.id}]]
+        </h2>
+        <a th:href="@{/bon-reception/view/{id}(id=${bonReception.id})}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left me-1"></i> Retour
+        </a>
+    </div>
+
+    <!-- Alerte explicative -->
+    <div class="alert alert-warning mb-4">
+        <h5><i class="fas fa-info-circle me-2"></i>Qu'est-ce qu'une contestation?</h5>
+        <p class="mb-0">
+            Contester une réception permet de signaler officiellement les écarts détectés entre les quantités commandées 
+            et les quantités réellement reçues. Cette action placera le bon de réception en statut "Contesté" et 
+            vous permettra ensuite de choisir comment résoudre le litige.
+        </p>
+    </div>
+
+    <!-- Récapitulatif des écarts -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-danger text-white">
+            <h5 class="mb-0"><i class="fas fa-balance-scale me-2"></i>Écarts Détectés</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Article</th>
+                            <th class="text-center">Qté Commandée</th>
+                            <th class="text-center">Qté Reçue</th>
+                            <th class="text-center">Écart</th>
+                            <th class="text-center">Type</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="ecart : ${ecarts}">
+                            <td th:text="${ecart.articleLibelle}">Article</td>
+                            <td class="text-center" th:text="${ecart.quantiteCommandee}">100</td>
+                            <td class="text-center" th:text="${ecart.quantiteRecue}">80</td>
+                            <td class="text-center">
+                                <span th:classappend="${ecart.ecart > 0 ? 'badge bg-warning text-dark' : 'badge bg-danger'}"
+                                      th:text="${ecart.ecart}">-20</span>
+                            </td>
+                            <td class="text-center">
+                                <span th:if="${ecart.type == 'MANQUANT'}" class="badge bg-danger">
+                                    <i class="fas fa-arrow-down me-1"></i>MANQUANT
+                                </span>
+                                <span th:if="${ecart.type == 'SURPLUS'}" class="badge bg-warning text-dark">
+                                    <i class="fas fa-arrow-up me-1"></i>SURPLUS
+                                </span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Formulaire de contestation -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="fas fa-edit me-2"></i>Motif de la Contestation</h5>
+        </div>
+        <div class="card-body">
+            <form th:action="@{/bon-reception/contester/{id}(id=${bonReception.id})}" method="post">
+                <div class="mb-3">
+                    <label for="commentaire" class="form-label fw-bold">Commentaire <span class="text-danger">*</span></label>
+                    <textarea class="form-control" id="commentaire" name="commentaire" rows="4" 
+                              placeholder="Décrivez les circonstances de l'écart détecté, les actions entreprises avec le fournisseur, etc."
+                              required></textarea>
+                    <div class="form-text">
+                        Ce commentaire sera enregistré dans l'historique et visible sur le bon de réception.
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a th:href="@{/bon-reception/view/{id}(id=${bonReception.id})}" class="btn btn-secondary">
+                        <i class="fas fa-times me-1"></i> Annuler
+                    </a>
+                    <button type="submit" class="btn btn-warning">
+                        <i class="fas fa-exclamation-triangle me-1"></i> Confirmer la Contestation
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Prochaines étapes -->
+    <div class="card shadow-sm border-info">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0"><i class="fas fa-road me-2"></i>Prochaines Étapes</h5>
+        </div>
+        <div class="card-body">
+            <p>Après la contestation, vous aurez trois options pour résoudre le litige:</p>
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="card h-100 border-success">
+                        <div class="card-body">
+                            <h6 class="card-title text-success">
+                                <i class="fas fa-check-circle me-2"></i>Accepter quand même
+                            </h6>
+                            <p class="card-text small">
+                                Valider la réception avec les quantités reçues. Vous pourrez choisir d'adapter le prix 
+                                ou de garder le prix commandé.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card h-100 border-primary">
+                        <div class="card-body">
+                            <h6 class="card-title text-primary">
+                                <i class="fas fa-file-medical me-2"></i>Créer un BC correctif
+                            </h6>
+                            <p class="card-text small">
+                                Créer une nouvelle commande pour les articles manquants afin de compléter la livraison.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card h-100 border-danger">
+                        <div class="card-body">
+                            <h6 class="card-title text-danger">
+                                <i class="fas fa-times-circle me-2"></i>Annuler définitivement
+                            </h6>
+                            <p class="card-text small">
+                                Annuler complètement cette réception. Aucun stock ne sera créé.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

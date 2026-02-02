@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Bon de Livraison</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            line-height: 1.6;
+        }
+        .header {
+            text-align: center;
+            border-bottom: 2px solid #333;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            color: #333;
+            margin: 0;
+            font-size: 24px;
+        }
+        .info-section {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+        }
+        .info-box {
+            width: 45%;
+        }
+        .info-box h3 {
+            margin-top: 0;
+            color: #666;
+            font-size: 14px;
+            text-transform: uppercase;
+        }
+        .info-box p {
+            margin: 5px 0;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background-color: #f5f5f5;
+            font-weight: bold;
+        }
+        .delivery-info {
+            margin: 30px 0;
+            padding: 15px;
+            background-color: #f0f8e8;
+            border-left: 4px solid #4CAF50;
+        }
+        .signature-section {
+            margin-top: 50px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .signature-box {
+            width: 45%;
+            text-align: center;
+        }
+        .signature-line {
+            border-bottom: 1px solid #000;
+            margin: 40px 0 10px 0;
+            width: 200px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .footer {
+            margin-top: 50px;
+            padding-top: 20px;
+            border-top: 1px solid #ddd;
+            text-align: center;
+            font-size: 12px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>BON DE LIVRAISON N° <span th:text="${livraison.id}">123</span></h1>
+        <p>Date: <span th:text="${#temporals.format(livraison.dateCreation, 'dd/MM/yyyy')}">01/01/2024</span></p>
+        <p>Commande N°: <span th:text="${livraison.commande.id}">CMD001</span></p>
+    </div>
+
+    <div class="info-section">
+        <div class="info-box">
+            <h3>EXPÉDITEUR</h3>
+            <p><strong>Votre Entreprise</strong></p>
+            <p>123 Rue de l'Entreprise</p>
+            <p>75000 Paris, France</p>
+            <p>Tél: 01 23 45 67 89</p>
+        </div>
+
+        <div class="info-box">
+            <h3>DESTINATAIRE</h3>
+            <p th:text="${livraison.commande.nomClient}">Client Name</p>
+            <p th:if="${livraison.commande.adresseLivraison}" th:text="${livraison.commande.adresseLivraison}">Adresse de livraison</p>
+            <p th:if="${livraison.commande.telephoneClient}">Tél: <span th:text="${livraison.commande.telephoneClient}">01 23 45 67 89</span></p>
+            <p th:if="${livraison.commande.emailClient}">Email: <span th:text="${livraison.commande.emailClient}">client@email.com</span></p>
+        </div>
+    </div>
+
+    <div class="delivery-info">
+        <h4>Informations de livraison</h4>
+        <p><strong>Transporteur:</strong> <span th:text="${livraison.transporteur ?: 'À définir'}">Transporteur</span></p>
+        <p><strong>Numéro de suivi:</strong> <span th:text="${livraison.numeroSuivi ?: 'À définir'}">123456789</span></p>
+        <p><strong>Conditions de livraison:</strong> Franco de port</p>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Référence</th>
+                <th>Désignation</th>
+                <th>Quantité commandée</th>
+                <th>Quantité livrée</th>
+                <th>Unité</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="ligne : ${livraison.lignesLivraison}">
+                <td th:text="${ligne.produit.reference}">REF001</td>
+                <td th:text="${ligne.produit.libelle}">Produit 1</td>
+                <td th:text="${ligne.quantiteCommande}">10</td>
+                <td th:text="${ligne.quantiteLivree}">10</td>
+                <td th:text="${ligne.unite?.libelle ?: 'Pièce'}">Pièce</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="signature-section">
+        <div class="signature-box">
+            <p>Signature du livreur</p>
+            <div class="signature-line"></div>
+            <p>Date: _______________</p>
+        </div>
+
+        <div class="signature-box">
+            <p>Signature du destinataire</p>
+            <div class="signature-line"></div>
+            <p>Date: _______________</p>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>Bon de livraison établi en conformité avec la commande.</p>
+        <p>La marchandise voyage aux risques et périls du destinataire.</p>
+    </div>
+</body>
+</html>

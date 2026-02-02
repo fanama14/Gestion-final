@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+
+<head>
+    <title>Dashboard Achats - KPI</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+<div layout:fragment="content">
+    <div class="container-fluid">
+        <!-- En-tête -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-shopping-bag me-2"></i>Dashboard Achats
+            </h1>
+            <div class="d-flex">
+                <a href="/kpi" class="btn btn-outline-secondary me-2">
+                    <i class="fas fa-arrow-left"></i> Retour
+                </a>
+                <form class="d-flex" method="get">
+                    <select name="mois" class="form-select" onchange="this.form.submit()">
+                        <option value="3" th:selected="${periode == 3}">3 mois</option>
+                        <option value="6" th:selected="${periode == 6}">6 mois</option>
+                        <option value="12" th:selected="${periode == 12}">12 mois</option>
+                    </select>
+                </form>
+            </div>
+        </div>
+
+        <!-- KPIs Cards -->
+        <div class="row mb-4">
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-primary shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                    Cycle Time Moyen DA→BC</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                    <span th:text="${#lists.isEmpty(cycleTime) ? '0' : cycleTime[0].moyenneJours}">0</span> jours
+                                </div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-clock fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-success shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                    OTD Moyen Fournisseurs</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                    <span th:if="${otdFournisseursAvg != null}"
+                                        th:text="${#numbers.formatDecimal(otdFournisseursAvg, 0, 'COMMA', 1, 'POINT')}">0</span>
+                                    <span th:if="${otdFournisseursAvg == null}">0</span>%
+                                </div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-truck fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-info shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                    Taux Conformité Moyen</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                    <span th:if="${conformiteFournisseursAvg != null}"
+                                        th:text="${#numbers.formatDecimal(conformiteFournisseursAvg, 0, 'COMMA', 1, 'POINT')}">0</span>
+                                    <span th:if="${conformiteFournisseursAvg == null}">0</span>%
+                                </div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-check-circle fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-warning shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                    Litiges en cours</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                    <span th:if="${totalLitigesCount != null}"
+                                        th:text="${totalLitigesCount}">0</span>
+                                    <span th:if="${totalLitigesCount == null}">0</span>
+                                </div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-exclamation-triangle fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Graphiques Ligne 1 -->
+        <div class="row">
+            <!-- OTD par Fournisseur -->
+            <div class="col-xl-6 col-lg-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-truck me-2"></i>OTD par Fournisseur (On-Time Delivery)
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="otdChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Taux de Conformité -->
+            <div class="col-xl-6 col-lg-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-check-double me-2"></i>Taux de Conformité par Fournisseur
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="conformiteChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Graphiques Ligne 2 -->
+        <div class="row">
+            <!-- Concentration Fournisseurs -->
+            <div class="col-xl-6 col-lg-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-chart-pie me-2"></i>Concentration des Achats par Fournisseur
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="concentrationChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Litiges par Mois -->
+            <div class="col-xl-6 col-lg-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-exclamation-circle me-2"></i>Évolution des Litiges Factures
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="litigesChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tables -->
+        <div class="row">
+            <!-- Cycle Time DA → BC -->
+            <div class="col-xl-6 col-lg-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-stopwatch me-2"></i>Cycle Time DA → BC par Mois
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-sm">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Période</th>
+                                        <th>Nb BC Générés</th>
+                                        <th>Cycle Time Moyen</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="c : ${cycleTime}">
+                                        <td th:text="${c.mois}">Mois</td>
+                                        <td th:text="${c.nombreCommandes}">0</td>
+                                        <td>
+                                            <span th:class="${c.moyenneJours <= 3 ? 'badge bg-success' : (c.moyenneJours <= 7 ? 'badge bg-warning' : 'badge bg-danger')}"
+                                                  th:text="${c.moyenneJours} + ' jours'">0 jours</span>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(cycleTime)}">
+                                        <td colspan="3" class="text-center text-muted">Aucune donnée</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Évolution des Prix -->
+            <div class="col-xl-6 col-lg-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-chart-line me-2"></i>Évolution des Prix Articles
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive" style="max-height: 350px;">
+                            <table class="table table-bordered table-sm">
+                                <thead class="table-light sticky-top">
+                                    <tr>
+                                        <th>Article</th>
+                                        <th>Ancien Prix</th>
+                                        <th>Nouveau Prix</th>
+                                        <th>Variation</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="e : ${evolutionPrix.?[variationPct != null]}">
+                                        <td th:text="${e.article}">Article</td>
+                                        <td th:text="${#numbers.formatDecimal(e.prixPrecedent, 0, 'COMMA', 2, 'POINT')} + ' Ar'">0 Ar</td>
+                                        <td th:text="${#numbers.formatDecimal(e.prixUnitaire, 0, 'COMMA', 2, 'POINT')} + ' Ar'">0 Ar</td>
+                                        <td>
+                                            <span th:class="${e.variationPct > 0 ? 'text-danger' : 'text-success'}"
+                                                  th:text="${(e.variationPct > 0 ? '+' : '') + #numbers.formatDecimal(e.variationPct, 0, 'COMMA', 1, 'POINT')} + '%'">0%</span>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(evolutionPrix.?[variationPct != null])}">
+                                        <td colspan="4" class="text-center text-muted">Aucune variation de prix</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Scripts Chart.js -->
+<th:block layout:fragment="scripts">
+<script th:inline="javascript">
+    const otdData = /*[[${otdFournisseurs}]]*/ [];
+    const conformiteData = /*[[${conformiteFournisseurs}]]*/ [];
+    const concentrationData = /*[[${concentrationFournisseurs}]]*/ [];
+    const evolutionPrixData = /*[[${evolutionPrix}]]*/ [];
+    const litigesData = /*[[${litiges}]]*/ [];
+
+    // Primitive arrays (provided by controller) — prefer these when available
+    const otdLabelsFromServer = /*[[${otdLabels}]]*/ [];
+    const otdValuesFromServer = /*[[${otdValues}]]*/ [];
+    const conformiteLabelsFromServer = /*[[${conformiteLabels}]]*/ [];
+    const conformiteValuesFromServer = /*[[${conformiteValues}]]*/ [];
+    const litigesLabelsFromServer = /*[[${litigesLabels}]]*/ [];
+    const litigesCountsFromServer = /*[[${litigesCounts}]]*/ [];
+    const litigesMontantsFromServer = /*[[${litigesMontants}]]*/ [];
+
+    // Global debug dump for achats KPI (quick snapshot of server-provided arrays + raw DTOs)
+    console.log('KPI achat - server & raw data', {
+        otdData, otdLabelsFromServer, otdValuesFromServer,
+        conformiteData, conformiteLabelsFromServer, conformiteValuesFromServer,
+        concentrationData,
+        litigesData, litigesLabelsFromServer, litigesCountsFromServer, litigesMontantsFromServer,
+        evolutionPrixData
+    });
+
+    // Quick debug for evolution prix (helps identify missing data or shape problems)
+    console.log('achat evolutionPrixData', evolutionPrixData);
+
+    // Graphique OTD
+    console.log('achat otdData', otdData, 'otdLabelsFromServer', otdLabelsFromServer, 'otdValuesFromServer', otdValuesFromServer);
+    if ((Array.isArray(otdData) && otdData.length > 0) || (Array.isArray(otdValuesFromServer) && otdValuesFromServer.length > 0)) {
+        const otdLabelsFinal = (Array.isArray(otdLabelsFromServer) && otdLabelsFromServer.length>0)
+            ? otdLabelsFromServer
+            : otdData.map(d => d.fournisseur ? d.fournisseur.substring(0, 15) : 'N/A');
+        const otdValuesFinal = (Array.isArray(otdValuesFromServer) && otdValuesFromServer.length>0)
+            ? otdValuesFromServer
+            : otdData.map(d => { const v = d && (d.otdPct !== undefined ? d.otdPct : d.otdPct); return v!=null?Number(v):0; });
+
+        new Chart(document.getElementById('otdChart'), {
+            type: 'bar',
+            data: {
+                labels: otdLabelsFinal,
+                datasets: [{
+                    label: 'OTD (%)',
+                    data: otdValuesFinal,
+                    backgroundColor: otdValuesFinal.map(v => v >= 95 ? '#1cc88a' : (v >= 85 ? '#f6c23e' : '#e74a3b'))
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } }
+                }
+            }
+        });
+    } else {
+        console.warn('No otdData for otdChart');
+    }
+
+    // Graphique Conformité
+    console.log('achat conformiteData', conformiteData, 'conformiteLabelsFromServer', conformiteLabelsFromServer, 'conformiteValuesFromServer', conformiteValuesFromServer);
+    if ((Array.isArray(conformiteData) && conformiteData.length > 0) || (Array.isArray(conformiteValuesFromServer) && conformiteValuesFromServer.length>0)) {
+        const confLabelsFinal = (Array.isArray(conformiteLabelsFromServer) && conformiteLabelsFromServer.length>0)
+            ? conformiteLabelsFromServer
+            : conformiteData.map(d => d.fournisseur ? d.fournisseur.substring(0, 15) : 'N/A');
+        const confValuesFinal = (Array.isArray(conformiteValuesFromServer) && conformiteValuesFromServer.length>0)
+            ? conformiteValuesFromServer
+            : conformiteData.map(d => { const v = d && (d.tauxConformitePct !== undefined ? d.tauxConformitePct : d.tauxConformitePct); return v!=null?Number(v):0; });
+
+        // Debug: log the final arrays used to render the conformité chart
+        console.log('conformite - final arrays', { confLabelsFinal, confValuesFinal });
+        if (!document.getElementById('conformiteChart')) {
+            console.warn('conformiteChart canvas not found in DOM');
+        }
+
+        new Chart(document.getElementById('conformiteChart'), {
+            type: 'bar',
+            data: {
+                labels: confLabelsFinal,
+                datasets: [{
+                    label: 'Conformité (%)',
+                    data: confValuesFinal,
+                    backgroundColor: confValuesFinal.map(v => v >= 98 ? '#1cc88a' : (v >= 95 ? '#f6c23e' : '#e74a3b'))
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } }
+                }
+            }
+        });
+    } else {
+        console.warn('No conformiteData for conformiteChart');
+    }
+
+    // Graphique Concentration (Pie)
+    console.log('achat concentrationData', concentrationData);
+    if (Array.isArray(concentrationData) && concentrationData.length > 0) {
+        new Chart(document.getElementById('concentrationChart'), {
+            type: 'pie',
+            data: {
+                labels: concentrationData.map(d => d.fournisseur),
+                datasets: [{
+                    data: concentrationData.map(d => {
+                        const v = d && (d.partAchatPct !== undefined ? d.partAchatPct : d.cumulPct);
+                        return v != null ? Number(v) : 0;
+                    }),
+                    backgroundColor: ['#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b', '#858796', '#5a5c69']
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'right' },
+                    tooltip: {
+                        callbacks: {
+                            label: ctx => ctx.label + ': ' + (ctx.parsed != null ? Number(ctx.parsed).toFixed(1) : '0') + '%'
+                        }
+                    }
+                }
+            }
+        });
+    } else {
+        console.warn('No concentrationData for concentrationChart');
+    }
+
+    // Graphique Litiges
+    console.log('achat litigesData', litigesData, 'litigesLabelsFromServer', litigesLabelsFromServer, 'litigesCountsFromServer', litigesCountsFromServer, 'litigesMontantsFromServer', litigesMontantsFromServer);
+    const hasLitigesServer = Array.isArray(litigesCountsFromServer) && litigesCountsFromServer.length > 0;
+    const hasLitigesObj = Array.isArray(litigesData) && litigesData.length > 0;
+    if (hasLitigesServer || hasLitigesObj) {
+        const litigesLabelsFinal = hasLitigesServer ? litigesLabelsFromServer : litigesData.map(d => d.mois ? d.mois : d.periode);
+        const litigesCountsFinal = hasLitigesServer ? litigesCountsFromServer : litigesData.map(d => { const v = d && (d.facturesAvecLitige !== undefined ? d.facturesAvecLitige : d.nombreLitiges); return v!=null?Number(v):0; });
+        const litigesMontantsFinal = hasLitigesServer ? litigesMontantsFromServer : litigesData.map(d => { const v = d && (d.valeurEcarts !== undefined ? d.valeurEcarts : d.montantLitiges); return v!=null?Number(v):0; });
+
+        new Chart(document.getElementById('litigesChart'), {
+            type: 'bar',
+            data: {
+                labels: litigesLabelsFinal,
+                datasets: [
+                    {
+                        label: 'Nombre de litiges',
+                        data: litigesCountsFinal,
+                        backgroundColor: '#e74a3b',
+                        yAxisID: 'y'
+                    },
+                    {
+                        label: 'Montant (Ar)',
+                        data: litigesMontantsFinal,
+                        type: 'line',
+                        borderColor: '#4e73df',
+                        backgroundColor: 'transparent',
+                        yAxisID: 'y1'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { beginAtZero: true, position: 'left' },
+                    y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false } }
+                }
+            }
+        });
+    } else {
+        console.warn('No litigesData for litigesChart');
+    }
+</script>
+</th:block>
+
+</body>
+</html>

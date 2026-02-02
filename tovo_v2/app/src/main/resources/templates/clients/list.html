@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Clients</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4><i class="bi bi-people"></i> Clients</h4>
+            <a th:href="@{/clients/new}" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i> Nouveau client
+            </a>
+        </div>
+
+        <form class="row g-2 mb-3" method="get" th:action="@{/clients}">
+            <div class="col-auto">
+                <input type="text" name="nom" class="form-control" placeholder="Nom" th:value="${filterNom}">
+            </div>
+            <div class="col-auto">
+                <input type="text" name="prenom" class="form-control" placeholder="Prénom" th:value="${filterPrenom}">
+            </div>
+            <div class="col-auto">
+                <input type="text" name="telephone" class="form-control" placeholder="Téléphone" th:value="${filterTelephone}">
+            </div>
+            <div class="col-auto">
+                <select name="size" class="form-select">
+                    <option th:value="10" th:selected="${pageSize == 10}">10</option>
+                    <option th:value="25" th:selected="${pageSize == 25}">25</option>
+                    <option th:value="50" th:selected="${pageSize == 50}">50</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <button class="btn btn-primary">Filtrer</button>
+                <a th:href="@{/clients}" class="btn btn-link">Réinitialiser</a>
+            </div>
+        </form>
+
+        <div class="table-container">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nom</th>
+                        <th>Prénom</th>
+                        <th>Téléphone</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="client : ${clients}">
+                        <td th:text="${client.id}"></td>
+                        <td th:text="${client.nom}"></td>
+                        <td th:text="${client.prenom}"></td>
+                        <td th:text="${client.telephone}"></td>
+                        <td>
+                            <a th:href="@{/clients/edit/{id}(id=${client.id})}" class="btn btn-sm btn-warning btn-action">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <a th:href="@{/clients/delete/{id}(id=${client.id})}" 
+                               class="btn btn-sm btn-danger btn-action"
+                               onclick="return confirm('Êtes-vous sûr de vouloir supprimer ce client ?')">
+                                <i class="bi bi-trash"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(clients)}">
+                        <td colspan="5" class="text-center text-muted py-4">
+                            <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+                            <p class="mb-0">Aucun client trouvé</p>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="mt-3 d-flex justify-content-between align-items-center">
+            <div>
+                <small class="text-muted">Page <span th:text="${currentPage + 1}"></span> / <span th:text="${totalPages == 0 ? 1 : totalPages}"></span></small>
+            </div>
+            <nav>
+                <ul class="pagination mb-0">
+                    <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                        <a class="page-link" th:href="@{/clients(page=${currentPage - 1}, size=${pageSize}, nom=${filterNom}, prenom=${filterPrenom}, telephone=${filterTelephone})}">Préc</a>
+                    </li>
+                    <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages-1)}" th:classappend="${i == currentPage} ? 'active'">
+                        <a class="page-link" th:href="@{/clients(page=${i}, size=${pageSize}, nom=${filterNom}, prenom=${filterPrenom}, telephone=${filterTelephone})}" th:text="${i + 1}"></a>
+                    </li>
+                    <li class="page-item" th:classappend="${currentPage + 1 >= totalPages} ? 'disabled'">
+                        <a class="page-link" th:href="@{/clients(page=${currentPage + 1}, size=${pageSize}, nom=${filterNom}, prenom=${filterPrenom}, telephone=${filterTelephone})}">Suiv</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+</body>
+</html>

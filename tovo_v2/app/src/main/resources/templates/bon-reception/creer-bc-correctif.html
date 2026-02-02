@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Créer BC Correctif</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="fas fa-file-medical text-primary me-2"></i>
+            Créer BC Correctif pour Réception #[[${bonReception.id}]]
+        </h2>
+        <a th:href="@{/bon-reception/view/{id}(id=${bonReception.id})}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left me-1"></i> Retour
+        </a>
+    </div>
+
+    <!-- Explication -->
+    <div class="alert alert-primary mb-4">
+        <h5><i class="fas fa-info-circle me-2"></i>Bon de Commande Correctif</h5>
+        <p class="mb-0">
+            Un BC correctif permet de commander les articles manquants pour compléter votre livraison.
+            Cette action va:
+        </p>
+        <ul class="mb-0 mt-2">
+            <li>Créer un nouveau bon de commande lié au BC original</li>
+            <li>Valider cette réception avec les quantités reçues</li>
+            <li>Créer les stocks pour ce qui a été reçu</li>
+        </ul>
+    </div>
+
+    <!-- Infos du BC original -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-secondary text-white">
+            <h5 class="mb-0"><i class="fas fa-file-alt me-2"></i>Bon de Commande Original</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4">
+                    <strong>N° Commande:</strong> BC-[[${bonReception.bonCommande.id}]]
+                </div>
+                <div class="col-md-4">
+                    <strong>Fournisseur:</strong> 
+                    <span th:text="${bonReception.bonCommande.fournisseur.libelle}"></span>
+                </div>
+                <div class="col-md-4">
+                    <strong>Date:</strong> 
+                    <span th:text="${#temporals.format(bonReception.bonCommande.dateCreation, 'dd/MM/yyyy')}"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Articles manquants -->
+    <div class="card shadow-sm mb-4 border-danger">
+        <div class="card-header bg-danger text-white">
+            <h5 class="mb-0"><i class="fas fa-boxes me-2"></i>Articles Manquants à Commander</h5>
+        </div>
+        <div class="card-body">
+            <form th:action="@{/bon-reception/creer-bc-correctif/{id}(id=${bonReception.id})}" method="post" id="bcCorrectifForm">
+                <!-- Champ caché pour le nouveau montant du BC original -->
+                <input type="hidden" name="montantBcOriginal" id="montantBcOriginalInput" value="">
+                
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 50px;">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="selectAll" checked>
+                                    </div>
+                                </th>
+                                <th>Article</th>
+                                <th class="text-center">Qté Commandée</th>
+                                <th class="text-center">Qté Reçue</th>
+                                <th class="text-center">Manquant</th>
+                                <th class="text-end">Prix Unit.</th>
+                                <th class="text-end">Sous-total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="ecart, stat : ${manquants}">
+                                <td>
+                                    <div class="form-check">
+                                        <input class="form-check-input article-check" type="checkbox" 
+                                               th:name="'articleIds[' + ${stat.index} + ']'"
+                                               th:value="${ecart.articleId}"
+                                               th:data-montant="${(ecart.quantiteCommandee - ecart.quantiteRecue) * ecart.prixUnitaire}"
+                                               checked>
+                                        <input type="hidden" 
+                                               th:name="'quantites[' + ${stat.index} + ']'"
+                                               th:value="${ecart.quantiteCommandee - ecart.quantiteRecue}">
+                                    </div>
+                                </td>
+                                <td th:text="${ecart.articleLibelle}">Article</td>
+                                <td class="text-center" th:text="${ecart.quantiteCommandee}">100</td>
+                                <td class="text-center" th:text="${ecart.quantiteRecue}">80</td>
+                                <td class="text-center">
+                                    <span class="badge bg-danger" th:text="${ecart.quantiteCommandee - ecart.quantiteRecue}">20</span>
+                                </td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(ecart.prixUnitaire, 0, 'DEFAULT', 0, 'DEFAULT')} + ' Ar'">1000 Ar</td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal((ecart.quantiteCommandee - ecart.quantiteRecue) * ecart.prixUnitaire, 0, 'DEFAULT', 0, 'DEFAULT')} + ' Ar'">20000 Ar</td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(manquants)}">
+                                <td colspan="7" class="text-center text-muted py-4">
+                                    <i class="fas fa-check-circle text-success fa-2x mb-2"></i><br>
+                                    Aucun article manquant détecté.
+                                </td>
+                            </tr>
+                        </tbody>
+                        <tfoot th:if="${!#lists.isEmpty(manquants)}" class="table-secondary fw-bold">
+                            <tr>
+                                <td colspan="6" class="text-end">Total BC Correctif:</td>
+                                <td class="text-end" id="totalCorrectif">0 Ar</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <div th:if="${!#lists.isEmpty(manquants)}">
+                    <hr>
+                    
+                    <div class="mb-3">
+                        <label for="commentaire" class="form-label fw-bold">Commentaire pour le BC correctif</label>
+                        <textarea class="form-control" id="commentaire" name="commentaire" rows="3" 
+                                  th:text="'BC Correctif suite à écart de réception BR-' + ${bonReception.id}"></textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a th:href="@{/bon-reception/view/{id}(id=${bonReception.id})}" class="btn btn-secondary">
+                            <i class="fas fa-times me-1"></i> Annuler
+                        </a>
+                        <button type="submit" class="btn btn-primary" id="btnSubmit">
+                            <i class="fas fa-file-medical me-1"></i> Créer le BC Correctif
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Info workflow -->
+    <div th:if="${!#lists.isEmpty(manquants)}" class="card shadow-sm border-info">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0"><i class="fas fa-project-diagram me-2"></i>Ce qui va se passer</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4 text-center mb-3">
+                    <div class="border rounded p-3 bg-light h-100">
+                        <i class="fas fa-check-circle text-success fa-2x mb-2"></i>
+                        <h6>Étape 1</h6>
+                        <p class="small mb-0">Cette réception sera validée avec les quantités reçues. Les stocks seront créés.</p>
+                    </div>
+                </div>
+                <div class="col-md-4 text-center mb-3">
+                    <div class="border rounded p-3 bg-light h-100">
+                        <i class="fas fa-file-alt text-primary fa-2x mb-2"></i>
+                        <h6>Étape 2</h6>
+                        <p class="small mb-0">Un nouveau BC sera créé avec les articles manquants, lié au BC original.</p>
+                    </div>
+                </div>
+                <div class="col-md-4 text-center mb-3">
+                    <div class="border rounded p-3 bg-light h-100">
+                        <i class="fas fa-truck text-warning fa-2x mb-2"></i>
+                        <h6>Étape 3</h6>
+                        <p class="small mb-0">Vous pourrez ensuite créer un BR pour ce BC correctif lors de la livraison complémentaire.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de saisie du montant BC original -->
+    <div class="modal fade" id="montantBcOriginalModal" tabindex="-1" aria-labelledby="montantBcOriginalModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title" id="montantBcOriginalModalLabel">
+                        <i class="fas fa-dollar-sign me-2"></i>Ajuster le Montant du BC Original
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-1"></i>
+                        <strong>Montant actuel du BC original:</strong>
+                        <div class="h4 mb-0 mt-2" id="montantActuel" th:text="${#numbers.formatDecimal(montantBcOriginal, 0, 'DEFAULT', 0, 'DEFAULT')} + ' Ar'"></div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="montantBcOriginalInputModal" class="form-label fw-bold">
+                            Nouveau montant du BC original (Ar) <span class="text-danger">*</span>
+                        </label>
+                        <input type="number" class="form-control form-control-lg" id="montantBcOriginalInputModal" 
+                               placeholder="Ex: 150000" step="0.01" min="0" required>
+                        <div class="form-text">Saisissez le montant négocié avec le fournisseur pour le BC original.</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i> Annuler
+                    </button>
+                    <button type="button" class="btn btn-primary" id="btnConfirmerMontantBcOriginal">
+                        <i class="fas fa-check me-1"></i> Confirmer le Montant
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block layout:fragment="scripts">
+    <script th:inline="javascript">
+        document.addEventListener('DOMContentLoaded', function() {
+            const selectAllCheckbox = document.getElementById('selectAll');
+            const articleCheckboxes = document.querySelectorAll('.article-check');
+            const totalElement = document.getElementById('totalCorrectif');
+            const btnSubmit = document.getElementById('btnSubmit');
+            const bcCorrectifForm = document.getElementById('bcCorrectifForm');
+            const montantBcOriginalInput = document.getElementById('montantBcOriginalInput');
+            const montantBcOriginalInputModal = document.getElementById('montantBcOriginalInputModal');
+            const btnConfirmerMontantBcOriginal = document.getElementById('btnConfirmerMontantBcOriginal');
+            
+            // Récupérer le montant actuel du BC original depuis Thymeleaf
+            const montantBcOriginalActuel = /*[[${montantBcOriginal}]]*/ 0;
+            
+            // Modal Bootstrap
+            const montantBcOriginalModal = new bootstrap.Modal(document.getElementById('montantBcOriginalModal'));
+            
+            // Pré-remplir le montant actuel du BC original dans le modal
+            montantBcOriginalInputModal.value = montantBcOriginalActuel;
+            
+            function updateTotal() {
+                let total = 0;
+                let checkedCount = 0;
+                
+                articleCheckboxes.forEach(function(cb) {
+                    if (cb.checked) {
+                        total += parseFloat(cb.dataset.montant) || 0;
+                        checkedCount++;
+                    }
+                });
+                
+                totalElement.textContent = total.toLocaleString('fr-FR') + ' Ar';
+                
+                // Désactiver le bouton si aucun article sélectionné
+                if (btnSubmit) {
+                    btnSubmit.disabled = checkedCount === 0;
+                }
+            }
+            
+            // Select All
+            if (selectAllCheckbox) {
+                selectAllCheckbox.addEventListener('change', function() {
+                    articleCheckboxes.forEach(function(cb) {
+                        cb.checked = selectAllCheckbox.checked;
+                    });
+                    updateTotal();
+                });
+            }
+            
+            // Individual checkboxes
+            articleCheckboxes.forEach(function(cb) {
+                cb.addEventListener('change', function() {
+                    // Update select all state
+                    const allChecked = Array.from(articleCheckboxes).every(c => c.checked);
+                    const someChecked = Array.from(articleCheckboxes).some(c => c.checked);
+                    
+                    if (selectAllCheckbox) {
+                        selectAllCheckbox.checked = allChecked;
+                        selectAllCheckbox.indeterminate = someChecked && !allChecked;
+                    }
+                    
+                    updateTotal();
+                });
+            });
+            
+            // Intercepter la soumission du formulaire pour ouvrir le modal
+            if (bcCorrectifForm) {
+                bcCorrectifForm.addEventListener('submit', function(e) {
+                    // Si pas de montant saisi, ouvrir le modal
+                    if (!montantBcOriginalInput.value) {
+                        e.preventDefault();
+                        montantBcOriginalModal.show();
+                        setTimeout(() => montantBcOriginalInputModal.focus(), 300);
+                        return false;
+                    }
+                });
+            }
+            
+            // Confirmation du montant dans le modal
+            if (btnConfirmerMontantBcOriginal) {
+                btnConfirmerMontantBcOriginal.addEventListener('click', function() {
+                    const montantSaisi = parseFloat(montantBcOriginalInputModal.value);
+                    
+                    if (!montantSaisi || montantSaisi <= 0) {
+                        alert('Veuillez saisir un montant valide');
+                        return;
+                    }
+                    
+                    // Enregistrer le montant
+                    montantBcOriginalInput.value = montantSaisi;
+                    
+                    // Fermer le modal
+                    montantBcOriginalModal.hide();
+                    
+                    // Soumettre le formulaire
+                    bcCorrectifForm.submit();
+                });
+            }
+            
+            // Initial calculation
+            updateTotal();
+        });
+    </script>
+</th:block>
+</body>
+</html>

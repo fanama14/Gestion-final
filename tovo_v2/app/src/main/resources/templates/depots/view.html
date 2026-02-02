@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Détail Dépôt</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-1">
+                        <li class="breadcrumb-item"><a th:href="@{/dashboard}">Accueil</a></li>
+                        <li class="breadcrumb-item"><a th:href="@{/depots}">Dépôts</a></li>
+                        <li class="breadcrumb-item active" th:text="${depot.nom}"></li>
+                    </ol>
+                </nav>
+                <h4 class="mb-0">
+                    <i class="bi bi-building me-2"></i>
+                    <span th:text="${depot.nom}"></span>
+                    <span th:if="${depot.estPrincipal}" class="badge bg-primary ms-2">Principal</span>
+                </h4>
+            </div>
+            <div class="btn-group">
+                <a th:href="@{/depots/edit/{id}(id=${depot.id})}" class="btn btn-outline-warning">
+                    <i class="bi bi-pencil me-1"></i> Modifier
+                </a>
+                <a th:href="@{/depots}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i> Retour
+                </a>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Informations du dépôt -->
+            <div class="col-md-4">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>Informations</h6>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-borderless mb-0">
+                            <tr>
+                                <th class="text-muted ps-0" style="width: 40%;">Code</th>
+                                <td th:text="${depot.code ?: '-'}"></td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted ps-0">Nom</th>
+                                <td th:text="${depot.nom}"></td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted ps-0">Adresse</th>
+                                <td th:text="${depot.adresse ?: '-'}"></td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted ps-0">Site</th>
+                                <td th:text="${depot.siteLibelle ?: '-'}"></td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted ps-0">Statut</th>
+                                <td>
+                                    <span class="badge" 
+                                          th:classappend="${depot.estActif} ? 'bg-success' : 'bg-secondary'"
+                                          th:text="${depot.estActif} ? 'Actif' : 'Inactif'"></span>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Statistiques -->
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0"><i class="bi bi-bar-chart me-2"></i>Statistiques</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-6 mb-3">
+                                <div class="border rounded p-3">
+                                    <h3 class="text-primary mb-0" th:text="${depot.nombreEmplacements}">0</h3>
+                                    <small class="text-muted">Emplacements</small>
+                                </div>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <div class="border rounded p-3">
+                                    <h3 class="text-success mb-0" th:text="${depot.emplacementsActifs}">0</h3>
+                                    <small class="text-muted">Actifs</small>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="border rounded p-3">
+                                    <h3 class="text-info mb-0" th:text="${depot.quantiteTotaleStock}">0</h3>
+                                    <small class="text-muted">Quantité totale en stock</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Liste des emplacements -->
+            <div class="col-md-8">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0"><i class="bi bi-geo-alt me-2"></i>Emplacements</h6>
+                        <a th:href="@{/emplacements/new(depotId=${depot.id})}" class="btn btn-sm btn-primary">
+                            <i class="bi bi-plus-lg me-1"></i> Ajouter
+                        </a>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Code</th>
+                                        <th>Type</th>
+                                        <th>Capacité</th>
+                                        <th>Statut</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="emp : ${emplacements}">
+                                        <td th:text="${emp.code}"></td>
+                                        <td>
+                                            <span class="badge bg-info" th:text="${emp.typeEmplacement ?: 'STOCKAGE'}"></span>
+                                        </td>
+                                        <td th:text="${emp.capaciteMax ?: '-'}"></td>
+                                        <td>
+                                            <span class="badge" 
+                                                  th:classappend="${emp.estActif} ? 'bg-success' : 'bg-secondary'"
+                                                  th:text="${emp.estActif} ? 'Actif' : 'Inactif'"></span>
+                                        </td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <a th:href="@{/emplacements/view/{id}(id=${emp.id})}" 
+                                                   class="btn btn-outline-primary" title="Voir">
+                                                    <i class="bi bi-eye"></i>
+                                                </a>
+                                                <a th:href="@{/emplacements/edit/{id}(id=${emp.id})}" 
+                                                   class="btn btn-outline-warning" title="Modifier">
+                                                    <i class="bi bi-pencil"></i>
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(emplacements)}">
+                                        <td colspan="5" class="text-center text-muted py-4">
+                                            <i class="bi bi-inbox mb-2" style="font-size: 2rem;"></i><br>
+                                            Aucun emplacement dans ce dépôt
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

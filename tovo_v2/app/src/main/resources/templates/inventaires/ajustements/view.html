@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Détail ajustement</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="bi bi-sliders"></i> Ajustement #<span th:text="${ajustement.id}"></span>
+            <span class="badge ms-2" 
+                  th:classappend="${ajustement.statut.libelle == 'PROPOSÉ' ? 'bg-warning text-dark' : 
+                                   (ajustement.statut.libelle == 'APPROUVÉ' ? 'bg-success' : 'bg-danger')}"
+                  th:text="${ajustement.statut.libelle}"></span>
+        </h2>
+        <a th:href="@{/inventaires/ajustements/campagne/{id}(id=${campagneId})}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Retour
+        </a>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5><i class="bi bi-box"></i> Informations du stock</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-4">Produit</dt>
+                        <dd class="col-sm-8" th:text="${ajustement.ecart.comptage.stock.produit.libelle}"></dd>
+
+                        <dt class="col-sm-4">Code lot</dt>
+                        <dd class="col-sm-8" th:text="${ajustement.ecart.comptage.stock.codeLot}"></dd>
+
+                        <dt class="col-sm-4">Campagne</dt>
+                        <dd class="col-sm-8">
+                            <a th:href="@{/inventaires/campagnes/{id}(id=${ajustement.ecart.comptage.campagne.id})}"
+                               th:text="|#${ajustement.ecart.comptage.campagne.id}|"></a>
+                        </dd>
+
+                        <dt class="col-sm-4">Écart lié</dt>
+                        <dd class="col-sm-8">
+                            <a th:href="@{/inventaires/ecarts/{id}(id=${ajustement.ecart.id})}"
+                               th:text="|#${ajustement.ecart.id} (${ajustement.ecart.ecart} unités)|"></a>
+                        </dd>
+                    </dl>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="bi bi-arrow-left-right"></i> Détail de l'ajustement</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-6">Ancienne quantité</dt>
+                        <dd class="col-sm-6" th:text="${ajustement.ancienneQuantite}"></dd>
+
+                        <dt class="col-sm-6">Nouvelle quantité</dt>
+                        <dd class="col-sm-6" th:text="${ajustement.nouvelleQuantite}"></dd>
+
+                        <dt class="col-sm-6">Différence</dt>
+                        <dd class="col-sm-6" 
+                            th:with="diff=${ajustement.nouvelleQuantite - ajustement.ancienneQuantite}"
+                            th:classappend="${diff < 0 ? 'text-danger' : 'text-success'}"
+                            th:text="${diff > 0 ? '+' + diff : diff}"></dd>
+
+                        <dt class="col-sm-6">Raison</dt>
+                        <dd class="col-sm-6" th:text="${ajustement.raison}"></dd>
+
+                        <dt class="col-sm-6">Justification</dt>
+                        <dd class="col-sm-6" th:text="${ajustement.justification != null ? ajustement.justification : '-'}"></dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <!-- Traçabilité -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5><i class="bi bi-people"></i> Traçabilité (séparation des tâches)</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-6">Proposé par</dt>
+                        <dd class="col-sm-6" th:text="${ajustement.proposePar.nom}"></dd>
+
+                        <dt class="col-sm-6">Date proposition</dt>
+                        <dd class="col-sm-6" th:text="${#temporals.format(ajustement.dateProposition, 'dd/MM/yyyy')}"></dd>
+
+                        <dt class="col-sm-6">Validé par</dt>
+                        <dd class="col-sm-6" th:text="${ajustement.valideePar != null ? ajustement.valideePar.nom : 'En attente'}"></dd>
+
+                        <dt th:if="${ajustement.dateValidation != null}" class="col-sm-6">Date validation</dt>
+                        <dd th:if="${ajustement.dateValidation != null}" class="col-sm-6" 
+                            th:text="${#temporals.format(ajustement.dateValidation, 'dd/MM/yyyy')}"></dd>
+
+                        <dt th:if="${ajustement.commentaireRejet != null}" class="col-sm-6">Commentaire rejet</dt>
+                        <dd th:if="${ajustement.commentaireRejet != null}" class="col-sm-6 text-danger" 
+                            th:text="${ajustement.commentaireRejet}"></dd>
+                    </dl>
+                </div>
+            </div>
+
+            <!-- Actions de validation -->
+            <div th:if="${peutValider}" class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-check-square"></i> Validation</h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> 
+                        En validant cet ajustement, la quantité du stock sera modifiée de 
+                        <strong th:text="${ajustement.ancienneQuantite}"></strong> à 
+                        <strong th:text="${ajustement.nouvelleQuantite}"></strong>.
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <!-- Bouton Valider -->
+                        <form th:action="@{/inventaires/ajustements/{id}/valider(id=${ajustement.id})}" method="post">
+                            <div class="mb-3">
+                                <label for="justification" class="form-label">Justification (optionnel)</label>
+                                <input type="text" class="form-control" id="justification" name="justification" 
+                                       placeholder="Commentaire de validation...">
+                            </div>
+                            <button type="submit" class="btn btn-success w-100"
+                                    onclick="return confirm('Confirmer la validation de cet ajustement ?');">
+                                <i class="bi bi-check-circle"></i> Valider l'ajustement
+                            </button>
+                        </form>
+
+                        <hr>
+
+                        <!-- Bouton Rejeter -->
+                        <button class="btn btn-outline-danger" type="button" data-bs-toggle="collapse" 
+                                data-bs-target="#rejetForm">
+                            <i class="bi bi-x-circle"></i> Rejeter l'ajustement
+                        </button>
+
+                        <div class="collapse" id="rejetForm">
+                            <form th:action="@{/inventaires/ajustements/{id}/rejeter(id=${ajustement.id})}" method="post" class="mt-3">
+                                <div class="mb-3">
+                                    <label for="commentaire" class="form-label">Raison du rejet <span class="text-danger">*</span></label>
+                                    <textarea class="form-control" id="commentaire" name="commentaire" 
+                                              rows="3" required placeholder="Expliquez pourquoi vous rejetez cet ajustement..."></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-danger w-100">
+                                    <i class="bi bi-x-circle"></i> Confirmer le rejet
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div th:unless="${peutValider && ajustement.statut.libelle == 'PROPOSE'}" class="card">
+                <div class="card-body">
+                    <div th:if="${ajustement.statut.libelle == 'APPROUVE'}" class="alert alert-success mb-0">
+                        <i class="bi bi-check-circle"></i> 
+                        Cet ajustement a été <strong>approuvé</strong> et le stock a été mis à jour.
+                    </div>
+                    <div th:if="${ajustement.statut.libelle == 'REJETE'}" class="alert alert-danger mb-0">
+                        <i class="bi bi-x-circle"></i> 
+                        Cet ajustement a été <strong>rejeté</strong>.
+                    </div>
+                    <div th:if="${ajustement.statut.libelle == 'PROPOSE' && !peutValider}" class="alert alert-warning mb-0">
+                        <i class="bi bi-exclamation-triangle"></i> 
+                        Vous ne pouvez pas valider cet ajustement (vous l'avez proposé ou n'avez pas les droits).
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

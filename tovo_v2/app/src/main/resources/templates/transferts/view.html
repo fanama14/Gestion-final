@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Details du Transfert</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <!-- En-tete -->
+        <div class="page-header mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb mb-1">
+                            <li class="breadcrumb-item"><a th:href="@{/dashboard}">Accueil</a></li>
+                            <li class="breadcrumb-item"><a th:href="@{/transferts}">Transferts</a></li>
+                            <li class="breadcrumb-item active" th:text="${transfert.reference}">REF</li>
+                        </ol>
+                    </nav>
+                    <h4 class="page-title mb-0">Details du Transfert</h4>
+                </div>
+                <div class="col-md-6 text-end">
+                    <a th:href="@{/transferts}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i> Retour
+                    </a>
+                    <!-- Actions selon le statut -->
+                    <th:block th:if="${transfert.statut == 'EN_ATTENTE'}">
+                        <form th:action="@{/transferts/valider/{id}(id=${transfert.id})}" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-check-lg me-1"></i> Valider
+                            </button>
+                        </form>
+                        <form th:action="@{/transferts/annuler/{id}(id=${transfert.id})}" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-danger">
+                                <i class="bi bi-x-lg me-1"></i> Annuler
+                            </button>
+                        </form>
+                    </th:block>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Informations principales -->
+            <div class="col-lg-8">
+                <div class="card mb-4">
+                    <div class="card-header bg-primary text-white py-3">
+                        <h6 class="mb-0">
+                            <i class="bi bi-arrow-left-right me-2"></i>Informations du transfert
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label text-muted">Reference</label>
+                                <p class="fw-bold fs-5" th:text="${transfert.reference}">-</p>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted">Statut</label>
+                                <p>
+                                    <span class="badge fs-6" 
+                                          th:classappend="${transfert.statut == 'EN_ATTENTE'} ? 'bg-warning' : 
+                                                         (${transfert.statut == 'EN_COURS'} ? 'bg-info' : 
+                                                         (${transfert.statut == 'TERMINE'} ? 'bg-success' : 'bg-danger'))"
+                                          th:text="${transfert.statut}">Statut</span>
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label text-muted">Date du transfert</label>
+                                <p class="fw-medium" th:text="${transfert.dateTransfert != null ? #temporals.format(transfert.dateTransfert, 'dd/MM/yyyy HH:mm') : '-'}">-</p>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted">Quantite transferee</label>
+                                <p class="fw-bold text-primary fs-5" th:text="${transfert.quantite}">0</p>
+                            </div>
+                        </div>
+
+                        <!-- Produit / Stock -->
+                        <div class="alert alert-light border mb-4">
+                            <h6 class="alert-heading"><i class="bi bi-box me-2"></i>Stock concerne</h6>
+                            <hr>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <strong>Produit:</strong> <span th:text="${transfert.produitLibelle ?: '-'}">-</span>
+                                </div>
+                                <div class="col-md-6">
+                                    <strong>Code Lot:</strong> <span th:text="${transfert.stockCodeLot ?: '-'}">-</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Visualisation du transfert -->
+                        <div class="row text-center">
+                            <div class="col-md-5">
+                                <div class="card bg-light">
+                                    <div class="card-body">
+                                        <h6 class="text-muted mb-2"><i class="bi bi-geo-alt me-1"></i>Source</h6>
+                                        <p class="mb-1 fw-bold" th:text="${transfert.emplacementSourceCode ?: 'Non defini'}">-</p>
+                                        <small class="text-muted" th:text="${transfert.depotSourceNom ?: '-'}">-</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-2 d-flex align-items-center justify-content-center">
+                                <i class="bi bi-arrow-right fs-1 text-primary"></i>
+                            </div>
+                            <div class="col-md-5">
+                                <div class="card bg-light">
+                                    <div class="card-body">
+                                        <h6 class="text-muted mb-2"><i class="bi bi-geo-alt-fill me-1"></i>Destination</h6>
+                                        <p class="mb-1 fw-bold" th:text="${transfert.emplacementDestinationCode ?: 'Non defini'}">-</p>
+                                        <small class="text-muted" th:text="${transfert.depotDestinationNom ?: '-'}">-</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Motif -->
+                        <div class="mt-4" th:if="${transfert.motif != null and !transfert.motif.isEmpty()}">
+                            <label class="form-label text-muted">Motif du transfert</label>
+                            <div class="p-3 bg-light rounded">
+                                <p class="mb-0" th:text="${transfert.motif}">-</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panneau lateral -->
+            <div class="col-lg-4">
+                <!-- Informations utilisateur -->
+                <div class="card mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0"><i class="bi bi-person me-2"></i>Cree par</h6>
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-0" th:text="${transfert.utilisateurNom ?: 'Utilisateur inconnu'}">-</p>
+                    </div>
+                </div>
+
+                <!-- Actions rapides -->
+                <div class="card mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0"><i class="bi bi-lightning me-2"></i>Actions</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <a th:href="@{/transferts}" class="btn btn-outline-secondary">
+                                <i class="bi bi-list me-1"></i> Liste des transferts
+                            </a>
+                            <a th:href="@{/transferts/new}" class="btn btn-outline-primary">
+                                <i class="bi bi-plus-lg me-1"></i> Nouveau transfert
+                            </a>
+                            <th:block th:if="${transfert.statut == 'EN_ATTENTE'}">
+                                <a th:href="@{/transferts/delete/{id}(id=${transfert.id})}" 
+                                   class="btn btn-outline-danger"
+                                   onclick="return confirm('Etes-vous sur de vouloir supprimer ce transfert?')">
+                                    <i class="bi bi-trash me-1"></i> Supprimer
+                                </a>
+                            </th:block>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Legende des statuts -->
+                <div class="card">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>Legende</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge bg-warning me-2">EN_ATTENTE</span>
+                            <small>Transfert en attente de validation</small>
+                        </div>
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge bg-info me-2">EN_COURS</span>
+                            <small>Transfert en cours de traitement</small>
+                        </div>
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge bg-success me-2">TERMINE</span>
+                            <small>Transfert effectue avec succes</small>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <span class="badge bg-danger me-2">ANNULE</span>
+                            <small>Transfert annule</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Historique des Mouvements</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <!-- En-tete -->
+        <div class="page-header mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb mb-1">
+                            <li class="breadcrumb-item"><a th:href="@{/dashboard}">Accueil</a></li>
+                            <li class="breadcrumb-item"><a th:href="@{/mouvements}">Mouvements</a></li>
+                            <li class="breadcrumb-item active">Historique</li>
+                        </ol>
+                    </nav>
+                    <h4 class="page-title mb-0" th:text="${titre ?: 'Historique des Mouvements'}">Historique</h4>
+                </div>
+                <div class="col-md-6 text-end">
+                    <a th:href="@{/mouvements}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i> Retour aux mouvements
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistiques -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-3">
+                <div class="card h-100 border-primary">
+                    <div class="card-body text-center">
+                        <h3 class="text-primary mb-1" th:text="${#lists.size(mouvements)}">0</h3>
+                        <p class="text-muted mb-0">Total mouvements</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card h-100 border-success">
+                    <div class="card-body text-center">
+                        <h3 class="text-success mb-1" 
+                            th:text="${#lists.size(mouvements.?[typeLibelle == 'ENTREE' or typeLibelle == 'Entree'])}">0</h3>
+                        <p class="text-muted mb-0">Entrees</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card h-100 border-danger">
+                    <div class="card-body text-center">
+                        <h3 class="text-danger mb-1" 
+                            th:text="${#lists.size(mouvements.?[typeLibelle == 'SORTIE' or typeLibelle == 'Sortie'])}">0</h3>
+                        <p class="text-muted mb-0">Sorties</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card h-100 border-info">
+                    <div class="card-body text-center">
+                        <h3 class="text-info mb-1" 
+                            th:text="${#lists.size(mouvements.?[typeLibelle != 'ENTREE' and typeLibelle != 'Entree' and typeLibelle != 'SORTIE' and typeLibelle != 'Sortie'])}">0</h3>
+                        <p class="text-muted mb-0">Autres</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tableau -->
+        <div class="card">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0">Liste des mouvements</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Date</th>
+                                <th>Reference</th>
+                                <th>Type</th>
+                                <th>Stock / Lot</th>
+                                <th class="text-center">Quantite</th>
+                                <th>Motif</th>
+                                <th>Utilisateur</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="mvt : ${mouvements}">
+                                <td>
+                                    <span th:if="${mvt.dateCreation}" th:text="${#temporals.format(mvt.dateCreation, 'dd/MM/yyyy HH:mm')}">-</span>
+                                    <span th:if="${mvt.dateCreation == null}" class="text-muted">-</span>
+                                </td>
+                                <td>
+                                    <span class="fw-medium" th:text="${mvt.reference}">-</span>
+                                </td>
+                                <td>
+                                    <span class="badge" 
+                                          th:classappend="${mvt.typeLibelle == 'ENTREE' or mvt.typeLibelle == 'Entree'} ? 'bg-success' : 
+                                                         (${mvt.typeLibelle == 'SORTIE' or mvt.typeLibelle == 'Sortie'} ? 'bg-danger' : 
+                                                         (${mvt.typeLibelle == 'AJUSTEMENT' or mvt.typeLibelle == 'Ajustement'} ? 'bg-info' : 'bg-secondary'))"
+                                          th:text="${mvt.typeLibelle}">-</span>
+                                </td>
+                                <td>
+                                    <span th:text="${mvt.stockCodeLot ?: '-'}">-</span>
+                                    <small th:if="${mvt.produitLibelle}" class="d-block text-muted" th:text="${mvt.produitLibelle}"></small>
+                                </td>
+                                <td class="text-center">
+                                    <span th:classappend="${mvt.quantite > 0} ? 'text-success' : 'text-danger'"
+                                          th:text="${mvt.quantite > 0} ? '+' + ${mvt.quantite} : ${mvt.quantite}">0</span>
+                                </td>
+                                <td>
+                                    <span th:text="${mvt.motif != null and mvt.motif.length() > 30} ? ${mvt.motif.substring(0, 30)} + '...' : ${mvt.motif ?: '-'}">-</span>
+                                </td>
+                                <td th:text="${mvt.utilisateurNom ?: '-'}">-</td>
+                                <td class="text-end">
+                                    <a th:href="@{/mouvements/view/{id}(id=${mvt.id})}" class="btn btn-outline-primary btn-sm" title="Voir">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(mouvements)}">
+                                <td colspan="8" class="text-center py-5">
+                                    <i class="bi bi-inbox display-4 text-muted"></i>
+                                    <p class="text-muted mt-2 mb-0">Aucun mouvement enregistre</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

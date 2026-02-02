@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Paiements</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="container mt-4">
+            <h2>💶 Paiements</h2>
+            <div class="card mt-3">
+                <div class="card-body">
+                    <table class="table">
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Date</th>
+                            <th>Montant</th>
+                            <th>Statut</th>
+                            <th>Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="p : ${paiements}">
+                            <td th:text="${p.id}"></td>
+                            <td th:text="${#temporals.format(p.dateCreation, 'dd/MM/yyyy')}"></td>
+                            <td th:text="${p.mouvementCaisse != null ? p.mouvementCaisse.montant : p.montant}"></td>
+                            <td th:text="${p.statut == 1 ? 'Validé' : (p.statut == 0 ? 'En attente' : 'Autre')}"></td>
+                            <td>
+                                <a th:href="@{/paiements/{id}(id=${p.id})}" class="btn btn-sm btn-outline-primary">Voir</a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Paiements</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="container-fluid mt-4">
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2>💰 Gestion des Paiements</h2>
+                        <a href="/facturation/factures" class="btn btn-outline-primary">
+                            <i class="fas fa-plus"></i> Enregistrer un paiement
+                        </a>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h5>Liste des Paiements</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>N° Paiement</th>
+                                            <th>Date</th>
+                                            <th>Facture</th>
+                                            <th>Client</th>
+                                            <th>Montant</th>
+                                            <th>Statut</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="paiement : ${paiements}">
+                                            <td th:text="${paiement.id}"></td>
+                                            <td th:text="${#temporals.format(paiement.dateCreation, 'dd/MM/yyyy')}"></td>
+                                            <td>
+                                                <a th:href="@{/facturation/facture/{id}(id=${paiement.factureProforma.id})}"
+                                                   th:text="${paiement.factureProforma.id}"></a>
+                                            </td>
+                                            <td th:text="${paiement.factureProforma.nomClient}"></td>
+                                            <td th:text="${#numbers.formatDecimal(paiement.mouvementCaisse.montant, 1, 2) + ' €'}"></td>
+                                            <td>
+                                                <span class="badge"
+                                                      th:classappend="${paiement.statut == 0 ? 'bg-warning' :
+                                                                     paiement.statut == 1 ? 'bg-success' : 'bg-danger'}">
+                                                    <span th:if="${paiement.statut == 0}">En attente</span>
+                                                    <span th:if="${paiement.statut == 1}">Validé</span>
+                                                    <span th:if="${paiement.statut == 2}">Rejeté</span>
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <div class="btn-group" role="group">
+                                                    <a th:href="@{/paiements/{id}(id=${paiement.id})}"
+                                                       class="btn btn-sm btn-outline-primary">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                    <form th:if="${paiement.statut == 0}"
+                                                          th:action="@{/paiements/{id}/valider(id=${paiement.id})}"
+                                                          method="post" class="d-inline">
+                                                        <button type="submit" class="btn btn-sm btn-outline-success">
+                                                            <i class="fas fa-check"></i> Valider
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

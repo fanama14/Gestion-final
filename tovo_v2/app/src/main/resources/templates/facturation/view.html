@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Facture</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="container mt-4">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2>Facture #<span th:text="${facture.id}"></span></h2>
+                <div>
+                    <a th:href="@{/paiements/nouveau/{id}(id=${facture.id})}" class="btn btn-success">Payer</a>
+                    <a th:href="@{/facturation/facture/{id}/pdf(id=${facture.id})}" class="btn btn-outline-secondary">PDF</a>
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-3">Client</dt>
+                        <dd class="col-sm-9" th:text="${facture.nomClient}"></dd>
+
+                        <dt class="col-sm-3">Date</dt>
+                        <dd class="col-sm-9" th:text="${#temporals.format(facture.dateCreation, 'dd/MM/yyyy')}"></dd>
+
+                        <dt class="col-sm-3">Montant total</dt>
+                        <dd class="col-sm-9" th:text="${#numbers.formatDecimal(facture.montantTotal, 1, 2)} + ' Ar'"></dd>
+                    </dl>
+
+                    <h5 class="mt-4">Lignes</h5>
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Produit</th>
+                                    <th>Quantité</th>
+                                    <th>PU</th>
+                                    <th>Montant</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="l : ${facture.lignes}">
+                                    <td th:text="${l.produit != null ? l.produit.libelle : l.produitLibelle}"></td>
+                                    <td th:text="${l.quantite}"></td>
+                                    <td th:text="${#numbers.formatDecimal(l.prixUnitaire, 1, 2)} + ' Ar'"></td>
+                                    <td th:text="${#numbers.formatDecimal(l.montantLigne, 1, 2)} + ' Ar'"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="mt-3">
+                        <a th:href="@{/facturation/factures}" class="btn btn-secondary">Retour</a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mt-4">
+                <div class="card-body">
+                    <h5>Paiements liés</h5>
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Date</th>
+                                    <th>Montant</th>
+                                    <th>Statut</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="p : ${paiements}">
+                                    <td th:text="${p.id}"></td>
+                                    <td th:text="${#temporals.format(p.dateCreation, 'dd/MM/yyyy')}"></td>
+                                    <td th:text="${p.mouvementCaisse != null ? #numbers.formatDecimal(p.mouvementCaisse.montant,1,2) : (p.montant != null ? #numbers.formatDecimal(p.montant,1,2) : '0.00')} + ' Ar'"></td>
+                                    <td th:text="${p.statut == 1 ? 'Validé' : (p.statut == 0 ? 'En attente' : 'Autre')}"></td>
+                                    <td>
+                                        <a th:href="@{/paiements/{id}(id=${p.id})}" class="btn btn-sm btn-outline-primary">Voir</a>
+                                    </td>
+                                </tr>
+                                <tr th:if="${paiements == null or #lists.isEmpty(paiements)}">
+                                    <td colspan="5" class="text-muted">Aucun paiement trouvé</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

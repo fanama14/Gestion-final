@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Gestion des Depots</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <!-- En-tete -->
+        <div class="page-header mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <h4 class="page-title mb-0">Gestion des Depots</h4>
+                    <p class="text-muted mb-0">Configuration des entrepots et zones de stockage</p>
+                </div>
+                <div class="col-md-6 text-end">
+                    <a th:href="@{/depots/new}" class="btn btn-primary">
+                        <i class="bi bi-plus-lg me-1"></i> Nouveau depot
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistiques -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="card h-100 border-primary">
+                    <div class="card-body text-center">
+                        <h3 class="text-primary mb-1" th:text="${totalDepots ?: 0}">0</h3>
+                        <p class="text-muted mb-0">Total Depots</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 border-success">
+                    <div class="card-body text-center">
+                        <h3 class="text-success mb-1" th:text="${depotsActifs ?: 0}">0</h3>
+                        <p class="text-muted mb-0">Depots actifs</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 border-info">
+                    <div class="card-body text-center">
+                        <h3 class="text-info mb-1" th:text="${totalEmplacements ?: 0}">0</h3>
+                        <p class="text-muted mb-0">Total Emplacements</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Liste des depots -->
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-4" th:each="depot : ${depots}">
+                <div class="card h-100">
+                    <div class="card-header py-3 d-flex justify-content-between align-items-center"
+                         th:classappend="${depot.estPrincipal} ? 'bg-primary text-white' : 'bg-white'">
+                        <h6 class="mb-0">
+                            <i class="bi bi-building me-2"></i>
+                            <span th:text="${depot.nom}">-</span>
+                        </h6>
+                        <span class="badge" th:classappend="${depot.estActif} ? 'bg-success' : 'bg-secondary'"
+                              th:text="${depot.estActif} ? 'Actif' : 'Inactif'">-</span>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-sm table-borderless mb-3">
+                            <tr>
+                                <th class="text-muted ps-0" style="width: 40%;">Code</th>
+                                <td th:text="${depot.code ?: '-'}">-</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted ps-0">Adresse</th>
+                                <td th:text="${depot.adresse ?: '-'}">-</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted ps-0">Emplacements</th>
+                                <td>
+                                    <span class="badge bg-info" th:text="${depot.nombreEmplacements ?: 0}">0</span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted ps-0">Stocks</th>
+                                <td th:text="${depot.quantiteTotaleStock ?: 0}">0</td>
+                            </tr>
+                        </table>
+                        
+                        <div th:if="${depot.estPrincipal}" class="mb-3">
+                            <span class="badge bg-primary">Depot principal</span>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-white py-3">
+                        <div class="btn-group btn-group-sm w-100">
+                            <a th:href="@{/depots/view/{id}(id=${depot.id})}" class="btn btn-outline-primary">
+                                <i class="bi bi-eye me-1"></i> Voir
+                            </a>
+                            <a th:href="@{/depots/edit/{id}(id=${depot.id})}" class="btn btn-outline-warning">
+                                <i class="bi bi-pencil me-1"></i> Modifier
+                            </a>
+                            <a th:href="@{/emplacements(depotId=${depot.id})}" class="btn btn-outline-info">
+                                <i class="bi bi-geo-alt me-1"></i> Emplacements
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12" th:if="${#lists.isEmpty(depots)}">
+                <div class="card">
+                    <div class="card-body text-center py-5">
+                        <i class="bi bi-building display-4 text-muted"></i>
+                        <p class="text-muted mt-2 mb-3">Aucun depot configure</p>
+                        <a th:href="@{/depots/new}" class="btn btn-primary">
+                            <i class="bi bi-plus-lg me-1"></i> Creer un depot
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

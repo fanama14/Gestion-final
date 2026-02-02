@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+
+<head>
+    <title>Dashboard Ventes - KPI</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+<div layout:fragment="content">
+    <div class="container-fluid">
+        <!-- En-tête -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-cash-register me-2"></i>Dashboard Ventes
+            </h1>
+            <div class="d-flex">
+                <a href="/kpi" class="btn btn-outline-secondary me-2">
+                    <i class="fas fa-arrow-left"></i> Retour
+                </a>
+                <form class="d-flex" method="get">
+                    <select name="mois" class="form-select" onchange="this.form.submit()">
+                        <option value="1" th:selected="${periode == 1}">1 mois</option>
+                        <option value="3" th:selected="${periode == 3}">3 mois</option>
+                        <option value="6" th:selected="${periode == 6}">6 mois</option>
+                        <option value="12" th:selected="${periode == 12}">12 mois</option>
+                    </select>
+                </form>
+            </div>
+        </div>
+
+        <!-- KPIs Cards -->
+        <div class="row mb-4">
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-primary shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                    Commandes Total</div>
+                                    <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                    <span th:text="${totalCommandes}">0</span>
+                                </div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-shopping-cart fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-warning shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                    Remises Exceptionnelles</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800" th:text="${countRemisesException}">0</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-percent fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-danger shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">
+                                    Remises en Alerte</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800" th:text="${countRemisesAlerte}">0</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-exclamation-circle fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-info shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                    Backlog Non Servi</div>
+                                    <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                    <span th:text="${backlogTotalLignes}">0</span> lignes
+                                </div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-hourglass-half fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Graphiques Ligne 1 -->
+        <div class="row">
+            <!-- Statut Commandes -->
+            <div class="col-xl-6 col-lg-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-chart-pie me-2"></i>Répartition des Commandes par Statut
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="statutChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Taux d'Annulation -->
+            <div class="col-xl-6 col-lg-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-chart-line me-2"></i>Évolution du Taux d'Annulation
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="annulationChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tables -->
+        <div class="row">
+            <!-- Remises Accordées -->
+            <div class="col-xl-6 col-lg-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-warning">
+                            <i class="fas fa-tags me-2"></i>Remises Accordées
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive" style="max-height: 400px;">
+                            <table class="table table-bordered table-sm">
+                                <thead class="table-light sticky-top">
+                                    <tr>
+                                        <th>Commercial</th>
+                                        <th>Client</th>
+                                        <th>Produit</th>
+                                        <th>Prix Catalogue</th>
+                                        <th>Prix Facture</th>
+                                        <th>% Remise</th>
+                                        <th>Niveau</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="r : ${remises}" 
+                                        th:class="${r.niveauRemise == 'EXCEPTION' ? 'table-danger' : (r.niveauRemise == 'ALERTE' ? 'table-warning' : '')}">
+                                        <td th:text="${r.commercial}">Commercial</td>
+                                        <td th:text="${r.client}">Client</td>
+                                        <td th:text="${r.produit}">Produit</td>
+                                        <td th:text="${#numbers.formatDecimal(r.prixCatalogue, 0, 'COMMA', 2, 'POINT') + ' Ar'}">0 Ar</td>
+                                        <td th:text="${#numbers.formatDecimal(r.prixFacture, 0, 'COMMA', 2, 'POINT') + ' Ar'}">0 Ar</td>
+                                        <td th:text="${#numbers.formatDecimal(r.remisePct, 0, 'COMMA', 1, 'POINT') + '%'}">0%</td>
+                                        <td>
+                                            <span th:class="${r.niveauRemise == 'OK' ? 'badge bg-success' : (r.niveauRemise == 'ALERTE' ? 'badge bg-warning' : 'badge bg-danger')}"
+                                                  th:text="${r.niveauRemise}">N/A</span>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(remises)}">
+                                        <td colspan="7" class="text-center text-muted">Aucune remise</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Backlog Non Servi -->
+            <div class="col-xl-6 col-lg-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-info">
+                            <i class="fas fa-clock me-2"></i>Backlog - Commandes Non Servies
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive" style="max-height: 400px;">
+                            <table class="table table-bordered table-sm">
+                                <thead class="table-light sticky-top">
+                                    <tr>
+                                        <th>Produit</th>
+                                        <th>Commandes en attente</th>
+                                        <th>Qté Demandée</th>
+                                        <th>Stock Disponible</th>
+                                        <th>Manque</th>
+                                        <th>CA Perdu</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="b : ${backlog}">
+                                        <td th:text="${b.produit}">Produit</td>
+                                        <td th:text="${b.commandesEnAttente}">0</td>
+                                        <td th:text="${b.quantiteDemandee}">0</td>
+                                        <td th:text="${b.stockDisponible}">0</td>
+                                        <td class="text-danger fw-bold" th:text="${b.manque}">0</td>
+                                        <td th:text="${#numbers.formatDecimal(b.caPerdu, 0, 'COMMA', 2, 'POINT')} + ' Ar'">0 Ar</td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(backlog)}">
+                                        <td colspan="6" class="text-center text-muted">Aucun backlog</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statuts Commandes Détaillé -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-list me-2"></i>Détail des Statuts de Commandes
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-bordered">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Statut</th>
+                                        <th>Nombre Commandes</th>
+                                        <th>Montant Total</th>
+                                        <th>Pourcentage</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="s : ${statutCommandes}">
+                                        <td>
+                                            <span th:class="${s.statutCommande == 'LIVRÉ' ? 'badge bg-success' : 
+                                                             (s.statutCommande == 'EN_COURS' ? 'badge bg-primary' : 
+                                                             (s.statutCommande == 'ANNULÉ' ? 'badge bg-danger' : 'badge bg-secondary'))}"
+                                                  th:text="${s.statutCommande}">Statut</span>
+                                        </td>
+                                        <td th:text="${s.nombreCommandes}">0</td>
+                                        <td th:text="${#numbers.formatDecimal(s.valeurCommandes, 0, 'COMMA', 2, 'POINT')} + ' Ar'">0 Ar</td>
+                                        <td>
+                                            <div class="progress" style="height: 20px;">
+                                                   <div class="progress-bar" role="progressbar"
+                                                       th:style="${totalCommandes > 0 ? 'width: ' + (s.nombreCommandes * 100.0 / totalCommandes) + '%' : 'width: 0%'}"
+                                                       th:class="${s.statutCommande == 'LIVRÉ' ? 'bg-success' : 
+                                                                (s.statutCommande == 'EN_COURS' ? 'bg-primary' : 
+                                                                (s.statutCommande == 'ANNULÉ' ? 'bg-danger' : 'bg-secondary'))}"
+                                                       th:text="${totalCommandes > 0 ? #numbers.formatDecimal((s.nombreCommandes * 100.0 / totalCommandes), 0, 'COMMA', 1, 'POINT') + '%' : '0%'}">0%</div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(statutCommandes)}">
+                                        <td colspan="4" class="text-center text-muted">Aucune commande</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Scripts Chart.js -->
+<th:block layout:fragment="scripts">
+<script th:inline="javascript">
+    const statutData = /*[[${statutCommandes}]]*/ [];
+    const annulationData = /*[[${annulations}]]*/ [];
+    const statutLabels = /*[[${statutLabels}]]*/ [];
+    const statutCounts = /*[[${statutCounts}]]*/ [];
+    const annulationLabels = /*[[${annulationLabels}]]*/ [];
+    const annulationValues = /*[[${annulationValues}]]*/ [];
+
+    // Debug: show raw server data (objects) and prepared primitive arrays
+    console.log('ventes - raw data', { statutData, annulationData, statutLabels, statutCounts, annulationLabels, annulationValues });
+
+    // deep clone to avoid Chart.js mutating original arrays
+    const deepClone = v => {
+        try { return typeof structuredClone === 'function' ? structuredClone(v) : JSON.parse(JSON.stringify(v)); }
+        catch (e) { return Array.isArray(v) ? v.slice() : v; }
+    };
+    // Couleurs par statut
+    const statutColors = {
+        'LIVRÉ': '#1cc88a',
+        'EN_COURS': '#4e73df',
+        'ANNULÉ': '#e74a3b',
+        'EN_ATTENTE': '#f6c23e',
+        'VALIDÉ': '#36b9cc'
+    };
+
+    // Graphique Statut Commandes (guarded + debug)
+    const statutEl = document.getElementById('statutChart');
+    let finalStatutLabels = Array.isArray(statutLabels) && statutLabels.length > 0 ? deepClone(statutLabels) : null;
+    let finalStatutCounts = Array.isArray(statutCounts) && statutCounts.length > 0 ? deepClone(statutCounts).map(n => Number(n) || 0) : null;
+    if (!finalStatutLabels && Array.isArray(statutData) && statutData.length > 0) {
+        const sd = deepClone(statutData);
+        finalStatutLabels = sd.map(d => d.statutCommande || d.statut || '');
+        finalStatutCounts = sd.map(d => Number(d.nombreCommandes || d.count || 0) || 0);
+    }
+    if (finalStatutLabels && finalStatutLabels.length > 0) {
+        const colors = finalStatutLabels.map(l => statutColors[l] || '#858796');
+        console.log('statutChart - prepared', { labels: finalStatutLabels, counts: finalStatutCounts, colors });
+        new Chart(statutEl, {
+            type: 'doughnut',
+            data: {
+                labels: finalStatutLabels,
+                datasets: [{ data: finalStatutCounts, backgroundColor: colors }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'right' } }
+            }
+        });
+    } else {
+        console.warn('No statut data for statutChart');
+        if (statutEl) statutEl.style.opacity = 0.5;
+    }
+
+    // Graphique Taux d'Annulation (guarded + debug)
+    const annEl = document.getElementById('annulationChart');
+    let finalAnnLabels = Array.isArray(annulationLabels) && annulationLabels.length > 0 ? deepClone(annulationLabels) : null;
+    let finalAnnValues = Array.isArray(annulationValues) && annulationValues.length > 0 ? deepClone(annulationValues).map(n => Number(n) || 0) : null;
+    if (!finalAnnLabels && Array.isArray(annulationData) && annulationData.length > 0) {
+        const ad = deepClone(annulationData);
+        finalAnnLabels = ad.map(d => d.mois || d.periode || '');
+        finalAnnValues = ad.map(d => Number(d.tauxAnnulationPct || d.tauxAnnulation || 0) || 0);
+    }
+    if (finalAnnLabels && finalAnnLabels.length > 0) {
+        console.log('annulationChart - prepared', { labels: finalAnnLabels, values: finalAnnValues });
+        new Chart(annEl, {
+            type: 'line',
+            data: {
+                labels: finalAnnLabels,
+                datasets: [{
+                    label: "Taux d'annulation (%)",
+                    data: finalAnnValues,
+                    borderColor: '#e74a3b',
+                    backgroundColor: 'rgba(231, 74, 59, 0.1)',
+                    fill: true,
+                    tension: 0.3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: { callback: function(v) { return v + '%'; } }
+                    }
+                }
+            }
+        });
+    } else {
+        console.warn('No annulation data for annulationChart');
+        if (annEl) annEl.style.opacity = 0.5;
+    }
+</script>
+</th:block>
+
+</body>
+</html>

@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Tableau de bord Stock</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <!-- En-tete -->
+        <div class="page-header mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <h4 class="page-title mb-0">Tableau de bord Stock</h4>
+                    <p class="text-muted mb-0">Vue globale de votre inventaire</p>
+                </div>
+                <div class="col-md-6 text-end">
+                    <a th:href="@{/stocks}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i> Retour aux stocks
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistiques globales -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-3">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="stat-icon-lg bg-primary-light text-primary me-3">
+                                <i class="bi bi-boxes"></i>
+                            </div>
+                            <div>
+                                <h2 class="mb-0" th:text="${statistiques != null ? statistiques.totalStocks : 0}">0</h2>
+                                <p class="text-muted mb-0">Total Stocks</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="stat-icon-lg bg-success-light text-success me-3">
+                                <i class="bi bi-currency-exchange"></i>
+                            </div>
+                            <div>
+                                <h2 class="mb-0" th:text="${statistiques != null and statistiques.valeurTotaleStock != null ? #numbers.formatDecimal(statistiques.valeurTotaleStock, 0, 'COMMA', 0, 'POINT') : '0'}">0</h2>
+                                <p class="text-muted mb-0">Valeur totale (Ar)</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="stat-icon-lg bg-warning-light text-warning me-3">
+                                <i class="bi bi-arrow-down-circle"></i>
+                            </div>
+                            <div>
+                                <h2 class="mb-0" th:text="${statistiques != null ? statistiques.stocksBas : 0}">0</h2>
+                                <p class="text-muted mb-0">Stocks bas</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="stat-icon-lg bg-danger-light text-danger me-3">
+                                <i class="bi bi-exclamation-octagon"></i>
+                            </div>
+                            <div>
+                                <h2 class="mb-0" th:text="${statistiques != null ? statistiques.stocksCritiques : 0}">0</h2>
+                                <p class="text-muted mb-0">Stocks critiques</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <!-- Repartition par statut -->
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Repartition par statut</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-4 text-center">
+                                <div class="mb-2">
+                                    <span class="display-6 text-success" th:text="${statistiques != null ? statistiques.stocksDisponibles : 0}">0</span>
+                                </div>
+                                <span class="badge bg-success">Disponibles</span>
+                            </div>
+                            <div class="col-4 text-center">
+                                <div class="mb-2">
+                                    <span class="display-6 text-info" th:text="${statistiques != null ? statistiques.stocksReserves : 0}">0</span>
+                                </div>
+                                <span class="badge bg-info">Reserves</span>
+                            </div>
+                            <div class="col-4 text-center">
+                                <div class="mb-2">
+                                    <span class="display-6 text-danger" th:text="${statistiques != null ? statistiques.stocksBloques : 0}">0</span>
+                                </div>
+                                <span class="badge bg-danger">Bloques</span>
+                            </div>
+                        </div>
+                        <hr class="my-4">
+                        <div class="progress" style="height: 20px;">
+                            <div class="progress-bar bg-success" role="progressbar" 
+                                 th:style="'width: ' + ${statistiques != null and statistiques.totalStocks > 0 ? (statistiques.stocksDisponibles * 100 / statistiques.totalStocks) : 0} + '%'"></div>
+                            <div class="progress-bar bg-info" role="progressbar" 
+                                 th:style="'width: ' + ${statistiques != null and statistiques.totalStocks > 0 ? (statistiques.stocksReserves * 100 / statistiques.totalStocks) : 0} + '%'"></div>
+                            <div class="progress-bar bg-danger" role="progressbar" 
+                                 th:style="'width: ' + ${statistiques != null and statistiques.totalStocks > 0 ? (statistiques.stocksBloques * 100 / statistiques.totalStocks) : 0} + '%'"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alertes DLC -->
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Alertes DLC</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-6">
+                                <div class="alert alert-danger mb-3" th:if="${statistiques != null and statistiques.stocksExpires > 0}">
+                                    <div class="d-flex align-items-center">
+                                        <i class="bi bi-x-circle fs-3 me-3"></i>
+                                        <div>
+                                            <h4 class="alert-heading mb-0" th:text="${statistiques.stocksExpires}">0</h4>
+                                            <small>Stocks expires</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="text-center py-3" th:if="${statistiques == null or statistiques.stocksExpires == 0}">
+                                    <i class="bi bi-check-circle text-success fs-1"></i>
+                                    <p class="text-muted mb-0">Aucun stock expire</p>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="alert alert-warning mb-3" th:if="${statistiques != null and statistiques.stocksProcheDlc > 0}">
+                                    <div class="d-flex align-items-center">
+                                        <i class="bi bi-clock fs-3 me-3"></i>
+                                        <div>
+                                            <h4 class="alert-heading mb-0" th:text="${statistiques.stocksProcheDlc}">0</h4>
+                                            <small>Proche DLC (30j)</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="text-center py-3" th:if="${statistiques == null or statistiques.stocksProcheDlc == 0}">
+                                    <i class="bi bi-check-circle text-success fs-1"></i>
+                                    <p class="text-muted mb-0">Aucune alerte DLC</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-grid gap-2 mt-3">
+                            <a th:href="@{/stocks(stockExpire=true)}" class="btn btn-outline-danger btn-sm" th:if="${statistiques != null and statistiques.stocksExpires > 0}">
+                                Voir les stocks expires
+                            </a>
+                            <a th:href="@{/stocks(stockProcheDlc=true)}" class="btn btn-outline-warning btn-sm" th:if="${statistiques != null and statistiques.stocksProcheDlc > 0}">
+                                Voir les stocks proche DLC
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <!-- Top produits faibles -->
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0">Produits avec stock faible</h6>
+                        <a th:href="@{/stocks(stockBas=true)}" class="btn btn-outline-primary btn-sm">Voir tout</a>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="list-group list-group-flush" th:if="${stocksBas != null and !stocksBas.isEmpty()}">
+                            <div class="list-group-item d-flex justify-content-between align-items-center" th:each="stock : ${stocksBas}">
+                                <div>
+                                    <span class="fw-medium" th:text="${stock.produitLibelle}">-</span>
+                                    <small class="d-block text-muted" th:text="${stock.emplacementCode}"></small>
+                                </div>
+                                <div class="text-end">
+                                    <span class="badge" th:classappend="${stock.stockCritique} ? 'bg-danger' : 'bg-warning'" th:text="${stock.quantite}">0</span>
+                                    <small class="d-block text-muted" th:text="'Seuil: ' + ${stock.seuilAlerte}"></small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-center py-5" th:if="${stocksBas == null or stocksBas.isEmpty()}">
+                            <i class="bi bi-check-circle text-success fs-1"></i>
+                            <p class="text-muted mb-0">Tous les stocks sont normaux</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Derniers mouvements -->
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0">Derniers mouvements</h6>
+                        <a th:href="@{/mouvements}" class="btn btn-outline-primary btn-sm">Voir tout</a>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="list-group list-group-flush" th:if="${derniersMouvements != null and not derniersMouvements.isEmpty()}">
+                            <div class="list-group-item" th:each="mvt : ${derniersMouvements}">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <span class="fw-medium" th:text="${mvt.stock != null and mvt.stock.produit != null ? mvt.stock.produit.libelle : '-'}">-</span>
+                                        <small class="d-block text-muted" th:if="${mvt.dateHeureCreation != null}" th:text="${#temporals.format(mvt.dateHeureCreation, 'dd/MM/yyyy HH:mm')}"></small>
+                                        <small class="d-block text-muted" th:if="${mvt.dateHeureCreation == null and mvt.dateCreation != null}" th:text="${#temporals.format(mvt.dateCreation, 'dd/MM/yyyy')}"></small>
+                                    </div>
+                                    <div class="text-end">
+                                        <span th:if="${mvt.mvtStockType != null and (mvt.mvtStockType.libelle == 'Entree' or mvt.mvtStockType.libelle == 'Entrée')}" class="badge bg-success" th:text="${mvt.mvtStockType.libelle}">Entrée</span>
+                                        <span th:if="${mvt.mvtStockType != null and (mvt.mvtStockType.libelle == 'Sortie')}" class="badge bg-danger" th:text="${mvt.mvtStockType.libelle}">Sortie</span>
+                                        <span th:if="${mvt.mvtStockType != null and mvt.mvtStockType.libelle != 'Entree' and mvt.mvtStockType.libelle != 'Entrée' and mvt.mvtStockType.libelle != 'Sortie'}" class="badge bg-info" th:text="${mvt.mvtStockType.libelle}">Autre</span>
+                                        <span th:if="${mvt.mvtStockType == null}" class="badge bg-secondary">-</span>
+                                        <span class="d-block" th:text="${mvt.quantite}">0</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-center py-5" th:if="${derniersMouvements == null or derniersMouvements.isEmpty()}">
+                            <i class="bi bi-inbox text-muted fs-1"></i>
+                            <p class="text-muted mb-0">Aucun mouvement recent</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions rapides -->
+        <div class="row g-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Actions rapides</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-2">
+                                <a th:href="@{/mouvements/new/entree}" class="btn btn-success w-100 py-3">
+                                    <i class="bi bi-box-arrow-in-down d-block fs-3 mb-1"></i>
+                                    Entree stock
+                                </a>
+                            </div>
+                            <div class="col-md-2">
+                                <a th:href="@{/mouvements/new/sortie}" class="btn btn-warning w-100 py-3">
+                                    <i class="bi bi-box-arrow-up d-block fs-3 mb-1"></i>
+                                    Sortie stock
+                                </a>
+                            </div>
+                            <div class="col-md-2">
+                                <a th:href="@{/transferts/new}" class="btn btn-info w-100 py-3">
+                                    <i class="bi bi-arrow-left-right d-block fs-3 mb-1"></i>
+                                    Transfert
+                                </a>
+                            </div>
+                            <div class="col-md-2">
+                                <a th:href="@{/reservations/new}" class="btn btn-primary w-100 py-3">
+                                    <i class="bi bi-bookmark d-block fs-3 mb-1"></i>
+                                    Reservation
+                                </a>
+                            </div>
+                            <div class="col-md-2">
+                                <a th:href="@{/mouvements/new/ajustement}" class="btn btn-secondary w-100 py-3">
+                                    <i class="bi bi-sliders d-block fs-3 mb-1"></i>
+                                    Ajustement
+                                </a>
+                            </div>
+                            <div class="col-md-2">
+                                <a th:href="@{/inventaires/campagnes/new}" class="btn btn-outline-primary w-100 py-3">
+                                    <i class="bi bi-clipboard-check d-block fs-3 mb-1"></i>
+                                    Inventaire
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

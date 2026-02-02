@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Gestion des Transferts</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <!-- En-tete -->
+        <div class="page-header mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <h4 class="page-title mb-0">Transferts de Stock</h4>
+                    <p class="text-muted mb-0">Gestion des transferts entre emplacements</p>
+                </div>
+                <div class="col-md-6 text-end">
+                    <a th:href="@{/transferts/new}" class="btn btn-primary">
+                        <i class="bi bi-plus-lg me-1"></i> Nouveau transfert
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistiques -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-3">
+                <div class="card h-100 border-warning">
+                    <div class="card-body text-center">
+                        <h3 class="text-warning mb-1" th:text="${transfertsEnAttente ?: 0}">0</h3>
+                        <p class="text-muted mb-0">En attente</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card h-100 border-info">
+                    <div class="card-body text-center">
+                        <h3 class="text-info mb-1" th:text="${transfertsEnCours ?: 0}">0</h3>
+                        <p class="text-muted mb-0">En cours</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card h-100 border-success">
+                    <div class="card-body text-center">
+                        <h3 class="text-success mb-1" th:text="${transfertsTermines ?: 0}">0</h3>
+                        <p class="text-muted mb-0">Termines</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card h-100 border-danger">
+                    <div class="card-body text-center">
+                        <h3 class="text-danger mb-1" th:text="${transfertsAnnules ?: 0}">0</h3>
+                        <p class="text-muted mb-0">Annules</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filtres -->
+        <div class="card filter-card mb-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0">
+                    <i class="bi bi-funnel me-2"></i>Filtres
+                </h6>
+            </div>
+            <div class="card-body">
+                <form th:action="@{/transferts}" method="get" class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Reference</label>
+                        <input type="text" name="reference" class="form-control" placeholder="Rechercher..." th:value="${reference}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Statut</label>
+                        <select name="statut" class="form-select">
+                            <option value="">Tous les statuts</option>
+                            <option value="EN_ATTENTE" th:selected="${statut == 'EN_ATTENTE'}">En attente</option>
+                            <option value="EN_COURS" th:selected="${statut == 'EN_COURS'}">En cours</option>
+                            <option value="TERMINE" th:selected="${statut == 'TERMINE'}">Termine</option>
+                            <option value="ANNULE" th:selected="${statut == 'ANNULE'}">Annule</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Depot source</label>
+                        <select name="depotSourceId" class="form-select">
+                            <option value="">Tous</option>
+                            <option th:each="d : ${depots}" th:value="${d.id}" th:text="${d.nom}"
+                                    th:selected="${depotSourceId == d.id}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label d-block">&nbsp;</label>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-search me-1"></i> Rechercher
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Tableau -->
+        <div class="card">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0">Liste des transferts</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Reference</th>
+                                <th>Stock</th>
+                                <th class="text-center">Quantite</th>
+                                <th>Source</th>
+                                <th>Destination</th>
+                                <th>Date</th>
+                                <th>Statut</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="transfert : ${transferts}">
+                                <td>
+                                    <span class="fw-medium" th:text="${transfert.reference}">-</span>
+                                </td>
+                                <td>
+                                    <span th:text="${transfert.produitLibelle}">-</span>
+                                    <small class="d-block text-muted" th:text="${transfert.stockCodeLot}"></small>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-primary" th:text="${transfert.quantite}">0</span>
+                                </td>
+                                <td>
+                                    <span th:text="${transfert.emplacementSourceCode}">-</span>
+                                    <small class="d-block text-muted" th:text="${transfert.depotSourceNom}"></small>
+                                </td>
+                                <td>
+                                    <span th:text="${transfert.emplacementDestinationCode}">-</span>
+                                    <small class="d-block text-muted" th:text="${transfert.depotDestinationNom}"></small>
+                                </td>
+                                <td th:text="${#temporals.format(transfert.dateTransfert, 'dd/MM/yyyy HH:mm')}">-</td>
+                                <td>
+                                    <span class="badge" 
+                                          th:classappend="${transfert.statut == 'EN_ATTENTE'} ? 'bg-warning' : (${transfert.statut == 'EN_COURS'} ? 'bg-info' : (${transfert.statut == 'TERMINE'} ? 'bg-success' : 'bg-danger'))"
+                                          th:text="${transfert.statut}">-</span>
+                                </td>
+                                <td class="text-end">
+                                    <div class="btn-group btn-group-sm">
+                                        <a th:href="@{/transferts/view/{id}(id=${transfert.id})}" class="btn btn-outline-primary" title="Voir">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <form th:if="${transfert.statut == 'EN_ATTENTE' or transfert.statut == 'EN_COURS'}" 
+                                              th:action="@{/transferts/valider/{id}(id=${transfert.id})}" method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-outline-success" title="Valider" onclick="return confirm('Valider ce transfert ?')">
+                                                <i class="bi bi-check-circle"></i>
+                                            </button>
+                                        </form>
+                                        <form th:if="${transfert.statut == 'EN_ATTENTE' or transfert.statut == 'EN_COURS'}" 
+                                              th:action="@{/transferts/annuler/{id}(id=${transfert.id})}" method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-outline-danger" title="Annuler" onclick="return confirm('Annuler ce transfert ?')">
+                                                <i class="bi bi-x-circle"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(transferts)}">
+                                <td colspan="8" class="text-center py-5">
+                                    <i class="bi bi-inbox display-4 text-muted"></i>
+                                    <p class="text-muted mt-2 mb-0">Aucun transfert trouve</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

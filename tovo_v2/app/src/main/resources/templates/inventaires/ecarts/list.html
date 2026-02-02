@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Écarts d'inventaire</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="bi bi-exclamation-triangle"></i> Écarts d'inventaire
+            <span th:if="${campagne != null}" th:text="${' - Campagne #' + campagne.id}"></span>
+        </h2>
+        <div>
+            <a th:if="${campagne != null}" 
+               th:href="@{/inventaires/campagnes/{id}(id=${campagne.id})}" 
+               class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Retour à la campagne
+            </a>
+            <a th:unless="${campagne != null}" 
+               th:href="@{/inventaires/campagnes}" 
+               class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Retour
+            </a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <table class="table table-striped table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Produit</th>
+                        <th>Code lot</th>
+                        <th>Qté système</th>
+                        <th>Qté réelle</th>
+                        <th>Écart</th>
+                        <th>Valeur écart</th>
+                        <th>Statut</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="ecart : ${ecarts}"
+                        th:classappend="${ecart.ecart < 0 ? 'table-danger' : (ecart.ecart > 0 ? 'table-success' : '')}">
+                        <td th:text="${ecart.comptage.stock.produit.libelle}"></td>
+                        <td th:text="${ecart.comptage.stock.codeLot}"></td>
+                        <td th:text="${ecart.comptage.quantiteSysteme}"></td>
+                        <td th:text="${ecart.comptage.quantiteReelle}"></td>
+                        <td>
+                            <strong th:classappend="${ecart.ecart < 0 ? 'text-danger' : 'text-success'}"
+                                    th:text="${ecart.ecart > 0 ? '+' + ecart.ecart : ecart.ecart}"></strong>
+                            <span class="text-muted" th:text="${ecart.ecart < 0 ? '(manque)' : '(surplus)'}"></span>
+                        </td>
+                        <td th:text="|${ecart.valeurEcart} €|"></td>
+                        <td>
+                            <span class="badge" 
+                                  th:classappend="${ecart.statut.libelle == 'DETECTE' ? 'bg-warning text-dark' : 
+                                                   (ecart.statut.libelle == 'JUSTIFIE' ? 'bg-info' : 'bg-success')}"
+                                  th:text="${ecart.statut.libelle}"></span>
+                        </td>
+                        <td>
+                            <a th:href="@{/inventaires/ecarts/{id}(id=${ecart.id})}" 
+                               class="btn btn-sm btn-info">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a th:if="${ecart.ajustement != null}"
+                               th:href="@{/inventaires/ajustements/{id}(id=${ecart.ajustement.id})}" 
+                               class="btn btn-sm btn-secondary">
+                                <i class="bi bi-sliders"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(ecarts)}">
+                        <td colspan="8" class="text-center text-success">
+                            <i class="bi bi-check-circle"></i> Aucun écart détecté
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Résumé -->
+    <div th:unless="${#lists.isEmpty(ecarts)}" class="row mt-4">
+        <div class="col-md-4">
+            <div class="card bg-danger text-white">
+                <div class="card-body text-center">
+                    <h3 th:text="${#aggregates.sum(ecarts.![ecart lt 0 ? 1 : 0])}"></h3>
+                    <p class="mb-0">Manques (pertes)</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <h3 th:text="${#aggregates.sum(ecarts.![ecart gt 0 ? 1 : 0])}"></h3>
+                    <p class="mb-0">Surplus</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <h3 th:text="|${#aggregates.sum(ecarts.![statut.libelle eq 'RESOLU' ? 1 : 0])} / ${#lists.size(ecarts)}|"></h3>
+                    <p class="mb-0">Résolus</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

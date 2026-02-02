@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Lot</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <!-- En-tete -->
+        <div class="page-header mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb mb-1">
+                            <li class="breadcrumb-item"><a th:href="@{/dashboard}">Accueil</a></li>
+                            <li class="breadcrumb-item"><a th:href="@{/lots}">Lots</a></li>
+                            <li class="breadcrumb-item active" th:text="${lot.id != null} ? 'Modification' : 'Nouveau'"></li>
+                        </ol>
+                    </nav>
+                    <h4 class="page-title mb-0">
+                        <span th:text="${lot.id != null} ? 'Modifier le lot' : 'Nouveau lot'"></span>
+                    </h4>
+                </div>
+                <div class="col-md-6 text-end">
+                    <a th:href="@{/lots}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i> Retour
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Informations du lot</h6>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/lots/save}" method="post" th:object="${lot}">
+                            <input type="hidden" th:field="*{id}">
+                            
+                            <div class="row g-3">
+                                <!-- Code Lot -->
+                                <div class="col-md-6">
+                                    <label for="codeLot" class="form-label">Code lot <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="codeLot" th:field="*{codeLot}" required placeholder="Ex: LOT-2024-001">
+                                </div>
+
+                                <!-- Produit -->
+                                <div class="col-md-6">
+                                    <label for="produit" class="form-label">Produit <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="produit" name="produit.id" required>
+                                        <option value="">Selectionner un produit</option>
+                                        <option th:each="p : ${produits}" th:value="${p.id}" th:text="${p.libelle}"
+                                                th:selected="${lot.produit != null && lot.produit.id == p.id}"></option>
+                                    </select>
+                                </div>
+
+                                <!-- Date reception -->
+                                <div class="col-md-4">
+                                    <label for="dateReception" class="form-label">Date de reception <span class="text-danger">*</span></label>
+                                    <input type="date" class="form-control" id="dateReception" th:field="*{dateReception}" required>
+                                </div>
+
+                                <!-- Date DLC -->
+                                <div class="col-md-4">
+                                    <label for="dateDlc" class="form-label">Date Limite de Consommation</label>
+                                    <input type="date" class="form-control" id="dateDlc" th:field="*{dateDlc}">
+                                </div>
+
+                                <!-- Date DLUO -->
+                                <div class="col-md-4">
+                                    <label for="dateDluo" class="form-label">Date Limite d'Utilisation Optimale</label>
+                                    <input type="date" class="form-control" id="dateDluo" th:field="*{dateDluo}">
+                                </div>
+
+                                <!-- Bloque -->
+                                <div class="col-12">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="estBloque" th:field="*{estBloque}">
+                                        <label class="form-check-label" for="estBloque">
+                                            Lot bloque (empeche toute sortie de stock)
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <hr class="my-4">
+
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check-lg me-1"></i> Enregistrer
+                                </button>
+                                <a th:href="@{/lots}" class="btn btn-outline-secondary">Annuler</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panneau lateral -->
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Informations</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info mb-0">
+                            <h6 class="alert-heading">Gestion des lots</h6>
+                            <hr>
+                            <p class="mb-2"><strong>Numero de lot :</strong> Identifiant unique pour la tracabilite.</p>
+                            <p class="mb-2"><strong>DLC :</strong> Date apres laquelle le lot sera automatiquement bloque.</p>
+                            <p class="mb-0"><strong>Blocage :</strong> Un lot bloque ne peut plus etre utilise pour des sorties de stock.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

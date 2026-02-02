@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+
+<head>
+    <title>Dashboard Stock - KPI</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+<div layout:fragment="content">
+    <div class="container-fluid">
+        <!-- En-tête -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-boxes me-2"></i>Dashboard Stock
+            </h1>
+            <div class="d-flex">
+                <a href="/kpi" class="btn btn-outline-secondary me-2">
+                    <i class="fas fa-arrow-left"></i> Retour
+                </a>
+                <form class="d-flex" method="get">
+                    <select name="jours" class="form-select" onchange="this.form.submit()">
+                        <option value="7" th:selected="${periode == 7}">7 jours</option>
+                        <option value="30" th:selected="${periode == 30}">30 jours</option>
+                        <option value="90" th:selected="${periode == 90}">90 jours</option>
+                    </select>
+                </form>
+            </div>
+        </div>
+
+        <!-- KPIs Cards -->
+        <div class="row mb-4">
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-primary shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                    Taux Précision Stock</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                    <span th:text="${tauxPrecisionGlobal}">0</span>%
+                                </div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-bullseye fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-danger shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">
+                                    Produits DLC Proche</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800" th:text="${countDlcProche}">0</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-calendar-times fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-warning shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                    Stocks Dormants</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800" th:text="${countDormants}">0</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-bed fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-dark shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-dark text-uppercase mb-1">
+                                    Stocks Obsolètes</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800" th:text="${countObsoletes}">0</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-archive fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Graphiques Ligne 1 -->
+        <div class="row">
+            <!-- Valeur Stock par Dépôt -->
+            <div class="col-xl-6 col-lg-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-warehouse me-2"></i>Valeur Stock par Dépôt
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="stockDepotChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Précision Stock -->
+            <div class="col-xl-6 col-lg-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-chart-pie me-2"></i>Répartition Précision Stock
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="precisionChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Graphiques Ligne 2 -->
+        <div class="row">
+            <!-- Productivité Magasiniers -->
+            <div class="col-xl-12 col-lg-12">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-user-cog me-2"></i>Productivité par Magasinier
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="productiviteChart" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tables -->
+        <div class="row">
+            <!-- Précision Stock Détail -->
+            <div class="col-xl-6 col-lg-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3 d-flex justify-content-between">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-clipboard-check me-2"></i>Détail Précision Stock
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive" style="max-height: 400px;">
+                            <table class="table table-bordered table-sm">
+                                <thead class="table-light sticky-top">
+                                    <tr>
+                                        <th>Produit</th>
+                                        <th>Théorique</th>
+                                        <th>Compté</th>
+                                        <th>Écart</th>
+                                        <th>Statut</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="p : ${precisionStock}">
+                                        <td th:text="${p.produit}">Produit</td>
+                                        <td th:text="${p.quantiteSysteme}">0</td>
+                                        <td th:text="${p.quantiteReelle}">0</td>
+                                        <td th:class="${p.ecart != 0 ? 'text-danger fw-bold' : ''}" th:text="${p.ecart}">0</td>
+                                        <td>
+                                            <span th:class="${p.niveauPrecision == 'PRÉCIS' ? 'badge bg-success' : (p.niveauPrecision == 'ÉCART_MINEUR' ? 'badge bg-warning' : 'badge bg-danger')}"
+                                                  th:text="${p.niveauPrecision}">N/A</span>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(precisionStock)}">
+                                        <td colspan="5" class="text-center text-muted">Aucune donnée d'inventaire</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Obsolescence / Péremption -->
+            <div class="col-xl-6 col-lg-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-danger">
+                            <i class="fas fa-exclamation-triangle me-2"></i>Alertes Obsolescence / Péremption
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive" style="max-height: 400px;">
+                            <table class="table table-bordered table-sm">
+                                <thead class="table-light sticky-top">
+                                    <tr>
+                                        <th>Produit</th>
+                                        <th>Lot</th>
+                                        <th>Quantité</th>
+                                        <th>Valeur</th>
+                                        <th>Risque</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="o : ${obsolescence}">
+                                        <td th:text="${o.produit}">Produit</td>
+                                        <td th:text="${o.codeLot}">Lot</td>
+                                        <td th:text="${o.stockActuel}">0</td>
+                                        <td th:text="${#numbers.formatDecimal(o.valeurRisque, 0, 'COMMA', 2, 'POINT')} + ' Ar'">0 Ar</td>
+                                        <td>
+                                            <span th:class="${o.statutRisque == 'OBSOLÈTE' ? 'badge bg-dark' : (o.statutRisque == 'DLC_PROCHE' ? 'badge bg-danger' : 'badge bg-warning')}"
+                                                  th:text="${o.statutRisque}">N/A</span>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(obsolescence)}">
+                                        <td colspan="5" class="text-center text-muted">Aucune alerte</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Scripts Chart.js -->
+<th:block layout:fragment="scripts">
+<script th:inline="javascript">
+    const stockDepotData = /*[[${stockParDepot}]]*/ [];
+    const precisionData = /*[[${precisionStock}]]*/ [];
+    const productiviteData = /*[[${productivite}]]*/ [];
+
+    // Stock chart will be created by guarded code below
+        // Debug: log incoming server data for stock charts
+        console.log('stock - raw data', { stockDepotData, precisionData, productiviteData });
+
+        // Graphique Stock par Dépôt (guarded)
+        if (Array.isArray(stockDepotData) && stockDepotData.length > 0) {
+            const stockDepotLabels = stockDepotData.map(d => (d.depot || d.libelle || 'N/A'));
+            const stockDepotValues = stockDepotData.map(d => {
+                // try common field names
+                return (d.valeurStockTotal || d.valeur_stock || d.valeurStock || 0);
+            });
+            // Clean/clone arrays before passing to Chart.js to avoid Chart mutating originals
+            const fixEncoding = s => {
+                if (typeof s !== 'string') return String(s);
+                try { return decodeURIComponent(escape(s)); } catch (e) { return s; }
+            };
+            const stockDepotLabelsClean = stockDepotLabels.map(l => fixEncoding(l));
+            const stockDepotValuesClean = stockDepotValues.map(v => Number(v) || 0);
+            console.log('stockDepot - final arrays', { stockDepotLabels: stockDepotLabelsClean, stockDepotValues: stockDepotValuesClean });
+
+            new Chart(document.getElementById('stockDepotChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: stockDepotLabelsClean,
+                    datasets: [{
+                        data: stockDepotValuesClean,
+                        backgroundColor: ['#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b', '#858796']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right' },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => ctx.label + ': ' + new Intl.NumberFormat('fr-FR').format(ctx.parsed) + ' Ar'
+                            }
+                        }
+                    }
+                }
+            });
+        } else {
+            console.warn('No stockDepotData for stockDepotChart', stockDepotData);
+            const el = document.getElementById('stockDepotChart'); if (el) el.style.opacity = 0.5;
+        }
+
+    // Calcul des stats de précision (guarded)
+        if (Array.isArray(precisionData) && precisionData.length > 0) {
+            const precisCount = precisionData.filter(p => (p.niveauPrecision || p.niveau_precision) === 'PRÉCIS').length;
+            const mineurCount = precisionData.filter(p => (p.niveauPrecision || p.niveau_precision) === 'ÉCART_MINEUR').length;
+            const majeurCount = precisionData.filter(p => (p.niveauPrecision || p.niveau_precision) === 'ÉCART_MAJEUR').length;
+            const precisionStats = { precis: precisCount, mineur: mineurCount, majeur: majeurCount };
+            console.log('precision - stats', precisionStats);
+
+            new Chart(document.getElementById('precisionChart'), {
+                type: 'pie',
+                data: {
+                    labels: ['Précis', 'Écart Mineur', 'Écart Majeur'],
+                    datasets: [{
+                        data: [precisionStats.precis, precisionStats.mineur, precisionStats.majeur],
+                        backgroundColor: ['#1cc88a', '#f6c23e', '#e74a3b']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        } else {
+            console.warn('No precisionData for precisionChart', precisionData);
+            const el = document.getElementById('precisionChart'); if (el) el.style.opacity = 0.5;
+        }
+
+    // Precision chart will be created by guarded code above
+
+    // Productivite chart will be created by guarded code below
+        // Graphique Productivité (guarded)
+        if (Array.isArray(productiviteData) && productiviteData.length > 0) {
+            const prodLabels = productiviteData.map(p => (p.magasinier || p.magasinierNom || 'N/A'));
+                const lignes = productiviteData.map(p => (p.lignesPreparees != null ? Number(p.lignesPreparees) : (p.lignes_par_heure != null ? Number(p.lignes_par_heure) : 0)));
+                const lignesParHeure = productiviteData.map(p => (p.lignesParHeure != null ? Number(p.lignesParHeure) : (p.lignes_par_heure != null ? Number(p.lignes_par_heure) : 0)));
+
+                // clean/clone to avoid Chart.js mutation and normalize strings
+                const fixEncoding = s => { if (typeof s !== 'string') return String(s); try { return decodeURIComponent(escape(s)); } catch(e){ return s; } };
+                const prodLabelsClean = prodLabels.map(l => fixEncoding(l));
+                const lignesClean = lignes.map(v => Number(v) || 0);
+                const lignesParHeureClean = lignesParHeure.map(v => Number(v) || 0);
+                console.log('productivite - final arrays', { prodLabels: prodLabelsClean, lignes: lignesClean, lignesParHeure: lignesParHeureClean });
+
+                new Chart(document.getElementById('productiviteChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: prodLabelsClean,
+                        datasets: [
+                            { label: 'Lignes préparées', data: lignesClean, backgroundColor: '#1cc88a', yAxisID: 'y' },
+                            { label: 'Lignes / heure', data: lignesParHeureClean, backgroundColor: '#4e73df', yAxisID: 'y1' }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: 'top' } },
+                        scales: {
+                            x: { stacked: false },
+                            y: { beginAtZero: true, position: 'left' },
+                            y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false } }
+                        }
+                    }
+                });
+        } else {
+            console.warn('No productiviteData for productiviteChart', productiviteData);
+            const el = document.getElementById('productiviteChart'); if (el) el.style.opacity = 0.5;
+        }
+</script>
+</th:block>
+
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Saisie comptage</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-pencil-square"></i> Saisie du comptage</h2>
+        <a th:href="@{/inventaires/comptages/campagne/{id}(id=${comptage.campagne.id})}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Retour
+        </a>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5><i class="bi bi-box"></i> Informations du stock</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-4">Produit</dt>
+                        <dd class="col-sm-8" th:text="${comptage.stock.produit.libelle}"></dd>
+
+                        <dt class="col-sm-4">Code produit</dt>
+                        <dd class="col-sm-8" th:text="${comptage.stock.produit.code}"></dd>
+
+                        <dt class="col-sm-4">Code lot</dt>
+                        <dd class="col-sm-8" th:text="${comptage.stock.codeLot}"></dd>
+
+                        <dt class="col-sm-4">Emplacement</dt>
+                        <dd class="col-sm-8">
+                            <span th:each="es : ${comptage.stock.emplacementStocks}">
+                                <span th:text="|${es.emplacement.depot.nom} - ${es.emplacement.code}|"></span>
+                            </span>
+                        </dd>
+
+                        <dt class="col-sm-4">Unité</dt>
+                        <dd class="col-sm-8" th:text="${comptage.stock.produit.unite.libelle}"></dd>
+
+                        <dt class="col-sm-4">Prix unitaire</dt>
+                        <dd class="col-sm-8" th:text="|${comptage.stock.produit.prix} Ar|"></dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-calculator"></i> Saisie de la quantité réelle</h5>
+                </div>
+                <div class="card-body">
+                    <div th:if="${comptage.quantiteReelle != null}" class="alert alert-danger">
+                        <i class="bi bi-exclamation-triangle"></i> 
+                        Ce comptage a déjà été effectué et ne peut pas être modifié (traçabilité).
+                    </div>
+
+                    <form th:unless="${comptage.quantiteReelle != null}"
+                          th:action="@{/inventaires/comptages/{id}/enregistrer(id=${comptage.id})}" 
+                          method="post">
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Quantité système (attendue)</label>
+                            <input type="text" class="form-control form-control-lg bg-light" 
+                                   th:value="${comptage.quantiteSysteme}" readonly>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="quantiteReelle" class="form-label">
+                                Quantité réelle comptée <span class="text-danger">*</span>
+                            </label>
+                            <input type="number" class="form-control form-control-lg" 
+                                   id="quantiteReelle" name="quantiteReelle" 
+                                   min="0" required autofocus
+                                   placeholder="Saisissez la quantité comptée">
+                        </div>
+
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i> 
+                            <strong>Attention:</strong> Une fois enregistré, ce comptage ne pourra plus être modifié 
+                            pour garantir la traçabilité de l'inventaire.
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="bi bi-check-circle"></i> Enregistrer le comptage
+                            </button>
+                        </div>
+                    </form>
+
+                    <div th:if="${comptage.quantiteReelle != null}">
+                        <dl class="row">
+                            <dt class="col-sm-6">Quantité système</dt>
+                            <dd class="col-sm-6" th:text="${comptage.quantiteSysteme}"></dd>
+
+                            <dt class="col-sm-6">Quantité réelle</dt>
+                            <dd class="col-sm-6" th:text="${comptage.quantiteReelle}"></dd>
+
+                            <dt class="col-sm-6">Écart</dt>
+                            <dd class="col-sm-6" 
+                                th:with="ecart=${comptage.quantiteReelle - comptage.quantiteSysteme}"
+                                th:classappend="${ecart != 0 ? (ecart > 0 ? 'text-success' : 'text-danger') : ''}"
+                                th:text="${ecart > 0 ? '+' + ecart : ecart}"></dd>
+
+                            <dt class="col-sm-6">Saisi par</dt>
+                            <dd class="col-sm-6" th:text="${comptage.utilisateur.nom}"></dd>
+
+                            <dt class="col-sm-6">Date</dt>
+                            <dd class="col-sm-6" th:text="${#temporals.format(comptage.dateSaisie, 'dd/MM/yyyy')}"></dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Détail campagne</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="bi bi-clipboard-data"></i> 
+            Campagne #<span th:text="${campagne.id}"></span>
+            <span class="badge ms-2" 
+                  th:classappend="${campagne.statut.libelle == 'OUVERT' ? 'bg-success' : 
+                                   (campagne.statut.libelle == 'FERME' ? 'bg-secondary' : 'bg-danger')}"
+                  th:text="${campagne.statut.libelle}"></span>
+        </h2>
+        <a th:href="@{/inventaires/campagnes}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Retour
+        </a>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5><i class="bi bi-info-circle"></i> Informations</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-3">Description</dt>
+                        <dd class="col-sm-9" th:text="${campagne.description}"></dd>
+
+                        <dt class="col-sm-3">Date création</dt>
+                        <dd class="col-sm-9" th:text="${#temporals.format(campagne.dateCreation, 'dd/MM/yyyy')}"></dd>
+
+                        <dt class="col-sm-3">Date début</dt>
+                        <dd class="col-sm-9" th:text="${#temporals.format(campagne.dateDebut, 'dd/MM/yyyy')}"></dd>
+
+                        <dt class="col-sm-3">Date fin</dt>
+                        <dd class="col-sm-9" th:text="${campagne.dateFin != null ? #temporals.format(campagne.dateFin, 'dd/MM/yyyy') : 'En cours'}"></dd>
+
+                        <dt class="col-sm-3">Créé par</dt>
+                        <dd class="col-sm-9" th:text="${campagne.utilisateur.nom}"></dd>
+
+                        <dt class="col-sm-3">Dépôts ciblés</dt>
+                        <dd class="col-sm-9">
+                            <span th:each="depot : ${campagne.depots}" class="badge bg-primary me-1" th:text="${depot.nom}"></span>
+                        </dd>
+
+                        <dt class="col-sm-3">Produits ciblés</dt>
+                        <dd class="col-sm-9">
+                            <span th:if="${#lists.isEmpty(campagne.produits)}" class="text-muted">Tous les produits</span>
+                            <span th:unless="${#lists.isEmpty(campagne.produits)}" 
+                                  th:each="produit : ${campagne.produits}" 
+                                  class="badge bg-info me-1" th:text="${produit.libelle}"></span>
+                        </dd>
+                    </dl>
+                </div>
+            </div>
+
+            <!-- Progression -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5><i class="bi bi-graph-up"></i> Progression des comptages</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Comptages effectués</span>
+                        <span th:text="|${comptagesEffectues} / ${totalComptages}|"></span>
+                    </div>
+                    <div class="progress" style="height: 25px;">
+                        <div class="progress-bar" role="progressbar" 
+                             th:style="|width: ${totalComptages > 0 ? (comptagesEffectues * 100 / totalComptages) : 0}%|"
+                             th:text="${totalComptages > 0} ? |${comptagesEffectues * 100 / totalComptages}%| : '0%'">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <!-- Actions -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5><i class="bi bi-gear"></i> Actions</h5>
+                </div>
+                <div class="card-body d-grid gap-2">
+                    <a th:if="${campagne.statut.libelle == 'OUVERT'}"
+                       th:href="@{/inventaires/comptages/campagne/{id}(id=${campagne.id})}" 
+                       class="btn btn-warning">
+                        <i class="bi bi-calculator"></i> Effectuer les comptages
+                    </a>
+                    
+                    <a th:href="@{/inventaires/ecarts/campagne/{id}(id=${campagne.id})}" 
+                       class="btn btn-info">
+                        <i class="bi bi-exclamation-triangle"></i> Voir les écarts
+                    </a>
+                    
+                    <a th:href="@{/inventaires/ajustements/campagne/{id}(id=${campagne.id})}" 
+                       class="btn btn-secondary">
+                        <i class="bi bi-sliders"></i> Gérer les ajustements
+                    </a>
+
+                    <hr th:if="${campagne.statut.libelle == 'OUVERT'}">
+
+                    <form th:if="${campagne.statut.libelle == 'OUVERT'}"
+                          th:action="@{/inventaires/campagnes/{id}/fermer(id=${campagne.id})}" 
+                          method="post"
+                          onsubmit="return confirm('Êtes-vous sûr de vouloir fermer cette campagne ?');">
+                        <button type="submit" class="btn btn-success w-100">
+                            <i class="bi bi-check-circle"></i> Fermer la campagne
+                        </button>
+                    </form>
+
+                    <form th:if="${campagne.statut.libelle == 'OUVERT'}"
+                          th:action="@{/inventaires/campagnes/{id}/annuler(id=${campagne.id})}" 
+                          method="post"
+                          onsubmit="return confirm('Êtes-vous sûr de vouloir annuler cette campagne ?');">
+                        <button type="submit" class="btn btn-danger w-100">
+                            <i class="bi bi-x-circle"></i> Annuler la campagne
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

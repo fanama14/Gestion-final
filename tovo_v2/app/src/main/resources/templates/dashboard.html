@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Centre de Pilotage</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <!-- En-tête de page -->
+        <div class="page-header">
+            <h1 class="page-title">
+                <i class="bi bi-grid-1x2-fill"></i>
+                Centre de Pilotage
+            </h1>
+            <p class="page-subtitle">Vue d'ensemble de votre activité commerciale</p>
+        </div>
+
+        <!-- Zone de Notifications Temps Réel -->
+        <div id="stockNotifications" class="position-fixed top-0 end-0 p-3" style="z-index: 1100; margin-top: 80px;">
+            <!-- Les notifications apparaîtront ici -->
+        </div>
+
+        <!-- Indicateur Connexion WebSocket -->
+        <div id="wsStatus" class="badge position-fixed bottom-0 end-0 m-3" style="z-index: 1100;">
+            <span id="wsStatusIcon">●</span> <span id="wsStatusText">Hors ligne</span>
+        </div>
+
+        <!-- Cartes Statistiques Principales -->
+        <div class="row mb-4">
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="card stat-card stat-primary">
+                    <div class="card-body">
+                        <div class="icon bg-primary-light text-primary">
+                            <i class="bi bi-box-seam"></i>
+                        </div>
+                        <div>
+                            <h3 th:text="${totalProduits}">0</h3>
+                            <small>Références produits</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="card stat-card stat-success">
+                    <div class="card-body">
+                        <div class="icon bg-success-light text-success">
+                            <i class="bi bi-person-check"></i>
+                        </div>
+                        <div>
+                            <h3 th:text="${totalClients}">0</h3>
+                            <small>Clients actifs</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="card stat-card stat-warning">
+                    <div class="card-body">
+                        <div class="icon bg-warning-light text-warning">
+                            <i class="bi bi-building-check"></i>
+                        </div>
+                        <div>
+                            <h3 th:text="${totalFournisseurs}">0</h3>
+                            <small>Partenaires fournisseurs</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="card stat-card stat-info">
+                    <div class="card-body">
+                        <div class="icon bg-info-light text-info">
+                            <i class="bi bi-clipboard-data"></i>
+                        </div>
+                        <div>
+                            <h3 th:text="${totalCommandes}">0</h3>
+                            <small>Commandes en cours</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alerte Demandes en Attente -->
+        <div th:if="${demandesEnAttente > 0}" class="alert alert-warning mb-4">
+            <i class="bi bi-bell-fill"></i>
+            <div>
+                <strong>Action requise !</strong>
+                <span th:text="${demandesEnAttente}">0</span> demande(s) d'achat nécessite(nt) votre validation.
+                <a th:href="@{/demandes-achat}" class="alert-link ms-2">Traiter maintenant →</a>
+            </div>
+        </div>
+
+        <!-- Tableaux de Données -->
+        <div class="row">
+            <!-- Derniers Bons de Commande -->
+            <div class="col-lg-6 mb-4">
+                <div class="table-container">
+                    <h5>
+                        <i class="bi bi-file-earmark-ruled"></i>
+                        Derniers bons de commande
+                    </h5>
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Réf.</th>
+                                <th>Fournisseur</th>
+                                <th>Montant</th>
+                                <th>État</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="commande : ${dernieresCommandes}">
+                                <td>
+                                    <span class="fw-semibold" th:text="'BC-' + ${commande.id}"></span>
+                                </td>
+                                <td th:text="${commande.fournisseur?.libelle}">-</td>
+                                <td>
+                                    <span class="fw-semibold" th:text="|${#numbers.formatDecimal(commande.montant, 0, 'COMMA', 0, 'POINT')} Ar|"></span>
+                                </td>
+                                <td>
+                                    <span class="badge" 
+                                          th:classappend="'badge-status-' + ${commande.statut}"
+                                          th:text="${commande.statutLibelle}">Statut</span>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(dernieresCommandes)}">
+                                <td colspan="4" class="text-center text-muted py-4">
+                                    <i class="bi bi-inbox d-block mb-2" style="font-size: 2rem;"></i>
+                                    Aucune commande récente
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="mt-3">
+                        <a th:href="@{/bons-commande}" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-list-ul"></i>
+                            Consulter toutes les commandes
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dernières Demandes d'Achat -->
+            <div class="col-lg-6 mb-4">
+                <div class="table-container">
+                    <h5>
+                        <i class="bi bi-clipboard-plus"></i>
+                        Demandes d'achat récentes
+                    </h5>
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Réf.</th>
+                                <th>Objet</th>
+                                <th>Date</th>
+                                <th>État</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="demande : ${dernieresDemandes}">
+                                <td>
+                                    <span class="fw-semibold" th:text="'DA-' + ${demande.id}"></span>
+                                </td>
+                                <td th:text="${demande.description}">-</td>
+                                <td th:text="${#temporals.format(demande.dateCreation, 'dd/MM/yyyy')}">-</td>
+                                <td>
+                                    <span class="badge" 
+                                          th:classappend="'badge-status-' + ${demande.statut}"
+                                          th:text="${demande.statutLibelle}">Statut</span>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(dernieresDemandes)}">
+                                <td colspan="4" class="text-center text-muted py-4">
+                                    <i class="bi bi-clipboard d-block mb-2" style="font-size: 2rem;"></i>
+                                    Aucune demande récente
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="mt-3">
+                        <a th:href="@{/demandes-achat}" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-list-ul"></i>
+                            Voir toutes les demandes
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <th:block layout:fragment="scripts">
+    <!-- SockJS et STOMP pour WebSocket -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+    
+    <script>
+        let stompClient = null;
+        let reconnectAttempts = 0;
+        const maxReconnectAttempts = 5;
+
+        function connect() {
+            const socket = new SockJS('/ws-stock');
+            stompClient = Stomp.over(socket);
+            
+            // Désactiver les logs STOMP en production
+            stompClient.debug = null;
+            
+            stompClient.connect({}, function(frame) {
+                console.log('Connecté au service temps réel');
+                updateConnectionStatus(true);
+                reconnectAttempts = 0;
+                
+                // S'abonner aux notifications de stock
+                stompClient.subscribe('/topic/stock', function(message) {
+                    const notification = JSON.parse(message.body);
+                    showNotification(notification);
+                });
+                
+                // S'abonner aux alertes de stock
+                stompClient.subscribe('/topic/alertes', function(message) {
+                    const notification = JSON.parse(message.body);
+                    showAlertNotification(notification);
+                });
+                
+                // S'abonner aux mouvements
+                stompClient.subscribe('/topic/mouvements', function(message) {
+                    const notification = JSON.parse(message.body);
+                    showNotification(notification);
+                });
+                
+            }, function(error) {
+                console.error('Erreur de connexion:', error);
+                updateConnectionStatus(false);
+                attemptReconnect();
+            });
+        }
+
+        function attemptReconnect() {
+            if (reconnectAttempts < maxReconnectAttempts) {
+                reconnectAttempts++;
+                console.log('Tentative de reconnexion ' + reconnectAttempts);
+                setTimeout(connect, 3000 * reconnectAttempts);
+            }
+        }
+
+        function updateConnectionStatus(connected) {
+            const statusDiv = document.getElementById('wsStatus');
+            const icon = document.getElementById('wsStatusIcon');
+            const text = document.getElementById('wsStatusText');
+            
+            if (connected) {
+                statusDiv.className = 'badge bg-success position-fixed bottom-0 end-0 m-3';
+                icon.style.color = '#22c55e';
+                text.textContent = 'Synchronisé';
+            } else {
+                statusDiv.className = 'badge bg-secondary position-fixed bottom-0 end-0 m-3';
+                icon.style.color = '#64748b';
+                text.textContent = 'Hors ligne';
+            }
+        }
+
+        function showNotification(notification) {
+            const container = document.getElementById('stockNotifications');
+            const id = 'notif-' + Date.now();
+            
+            let bgClass = 'bg-info';
+            let icon = 'bi-info-circle-fill';
+            
+            if (notification.type && notification.type.includes('ALERTE')) {
+                bgClass = 'bg-warning';
+                icon = 'bi-exclamation-triangle-fill';
+            } else if (notification.type && notification.type.includes('CRITIQUE')) {
+                bgClass = 'bg-danger';
+                icon = 'bi-exclamation-octagon-fill';
+            } else if (notification.type && notification.type.includes('ENTREE')) {
+                bgClass = 'bg-success';
+                icon = 'bi-box-arrow-in-down-right';
+            } else if (notification.type && notification.type.includes('SORTIE')) {
+                bgClass = 'bg-primary';
+                icon = 'bi-box-arrow-up-right';
+            }
+            
+            const html = `
+                <div id="${id}" class="toast show mb-2" role="alert" style="min-width: 320px;">
+                    <div class="toast-header ${bgClass} text-white">
+                        <i class="bi ${icon} me-2"></i>
+                        <strong class="me-auto">${notification.title || 'Notification'}</strong>
+                        <small>${new Date().toLocaleTimeString('fr-FR', {hour: '2-digit', minute:'2-digit'})}</small>
+                        <button type="button" class="btn-close btn-close-white ms-2" onclick="dismissNotification('${id}')"></button>
+                    </div>
+                    <div class="toast-body">
+                        ${notification.message || ''}
+                        ${notification.produitLibelle ? '<br><small class="text-muted"><i class="bi bi-box me-1"></i>' + notification.produitLibelle + '</small>' : ''}
+                        ${notification.quantite ? '<br><small class="text-muted"><i class="bi bi-hash me-1"></i>Qté: ' + notification.quantite + '</small>' : ''}
+                    </div>
+                </div>
+            `;
+            
+            container.insertAdjacentHTML('beforeend', html);
+            
+            // Auto-suppression après 10 secondes
+            setTimeout(() => dismissNotification(id), 10000);
+        }
+
+        function showAlertNotification(notification) {
+            showNotification(notification);
+        }
+
+        function dismissNotification(id) {
+            const notif = document.getElementById(id);
+            if (notif) {
+                notif.classList.remove('show');
+                setTimeout(() => notif.remove(), 300);
+            }
+        }
+
+        // Connexion au chargement de la page
+        document.addEventListener('DOMContentLoaded', function() {
+            connect();
+        });
+        
+        // Déconnexion propre à la fermeture
+        window.addEventListener('beforeunload', function() {
+            if (stompClient !== null) {
+                stompClient.disconnect();
+            }
+        });
+    </script>
+    </th:block>
+</body>
+</html>

@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Préparer Bon de Réception</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="fas fa-gears me-2"></i>
+            Préparer Bon de Réception #[[${bonReception.id}]]
+        </h2>
+        <a th:href="@{/bon-reception/view/{id}(id=${bonReception.id})}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left me-1"></i> Annuler
+        </a>
+    </div>
+
+    <!-- Informations du bon -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Informations du Bon</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>Date:</strong> <span th:text="${#temporals.format(bonReception.dateCreation, 'dd/MM/yyyy')}"></span></p>
+                    <p><strong>Réceptionné par:</strong> <span th:text="${bonReception.utilisateur.nom}"></span></p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>Bon de Commande:</strong> <span th:text="'BC-' + ${bonReception.bonCommande.id}"></span></p>
+                    <p><strong>Total Lignes:</strong> <span th:text="${#lists.size(bonReception.details)}"></span></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Formulaire de préparation -->
+    <form th:action="@{/bon-reception/preparer/{id}(id=${bonReception.id})}" 
+          th:object="${dto}" method="post" class="card shadow-sm">
+        
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0"><i class="fas fa-list me-2"></i>Détails à Compléter</h5>
+        </div>
+
+        <div class="card-body">
+            <!-- Tableau des lignes -->
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Article</th>
+                            <th>Qté Commandée</th>
+                            <th>Qté Reçue</th>
+                            <th>Écart</th>
+                            <th>Date Fabrication</th>
+                            <th>Date DLC</th>
+                            <th>Date DLUO</th>
+                            <th>Dépôt</th>
+                            <th>Emplacement</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="ligne, stat : *{lignes}">
+                            <td th:text="${stat.index + 1}"></td>
+                            
+                            <!-- Article (lecture seule) -->
+                            <td th:text="${ligne.articleLibelle}"></td>
+                            
+                            <!-- Quantité Commandée (lecture seule) -->
+                            <td>
+                                <input type="number" 
+                                       th:field="*{lignes[__${stat.index}__].quantiteCommandee}"
+                                       class="form-control form-control-sm"
+                                       readonly
+                                       style="width: 80px;">
+                            </td>
+                            
+                            <!-- Quantité Reçue (MODIFIABLE) -->
+                            <td>
+                                <input type="number" 
+                                       th:field="*{lignes[__${stat.index}__].quantiteRecue}"
+                                       class="form-control form-control-sm qte-recue"
+                                       th:data-index="${stat.index}"
+                                       min="0"
+                                       required
+                                       style="width: 80px;">
+                            </td>
+                            
+                            <!-- Écart (calculé automatiquement en JS) -->
+                            <td>
+                                <span th:id="'ecart_' + ${stat.index}" 
+                                      class="badge bg-secondary">0</span>
+                            </td>
+                            
+                            <!-- Date Fabrication -->
+                            <td>
+                                <input type="date" 
+                                       th:field="*{lignes[__${stat.index}__].dateFabrication}"
+                                       class="form-control form-control-sm"
+                                       required>
+                            </td>
+                            
+                            <!-- Date DLC -->
+                            <td>
+                                <input type="date" 
+                                       th:field="*{lignes[__${stat.index}__].dateDlc}"
+                                       class="form-control form-control-sm"
+                                       required>
+                            </td>
+                            
+                            <!-- Date DLUO -->
+                            <td>
+                                <input type="date" 
+                                       th:field="*{lignes[__${stat.index}__].dateDluo}"
+                                       class="form-control form-control-sm"
+                                       required>
+                            </td>
+                            
+                            <!-- Dépôt -->
+                            <td>
+                                <select th:field="*{lignes[__${stat.index}__].depotId}"
+                                        th:id="'depot_' + ${stat.index}"
+                                        th:data-index="${stat.index}"
+                                        class="form-select form-select-sm depot-select">
+                                    <option value="">Sélectionner dépôt...</option>
+                                    <option th:each="depot : ${depots}" 
+                                            th:value="${depot.id}"
+                                            th:text="${depot.nom}"></option>
+                                </select>
+                            </td>
+                            
+                            <!-- Emplacement -->
+                            <td>
+                                <select th:field="*{lignes[__${stat.index}__].emplacementId}"
+                                        th:id="'emplacement_' + ${stat.index}"
+                                        class="form-select form-select-sm emplacement-select"
+                                        required>
+                                    <option value="">Sélectionner emplacement...</option>
+                                </select>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Alerte écarts -->
+            <div id="alert-ecarts" class="alert alert-warning d-none mt-3">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                <strong>Attention !</strong> Des écarts ont été détectés. Après la préparation, vous pourrez contester la réception.
+            </div>
+        </div>
+
+        <div class="card-footer d-flex justify-content-end gap-2">
+            <a th:href="@{/bon-reception/view/{id}(id=${bonReception.id})}" class="btn btn-secondary">
+                <i class="fas fa-times me-1"></i> Annuler
+            </a>
+            <button type="submit" class="btn btn-success">
+                <i class="fas fa-check me-1"></i> Générer Lots & Stocks
+            </button>
+        </div>
+    </form>
+</div>
+
+<th:block layout:fragment="scripts">
+<script>
+// Initialiser les écouteurs au chargement du DOM
+document.addEventListener('DOMContentLoaded', function() {
+    // Délégation d'événements pour les changements de dépôt
+    document.addEventListener('change', function(event) {
+        if (event.target.classList.contains('depot-select')) {
+            const selectDepot = event.target;
+            const indexLigne = selectDepot.getAttribute('data-index');
+            afficherEmplacements(selectDepot, indexLigne);
+        }
+    });
+    
+    // Calculer les écarts en temps réel
+    document.querySelectorAll('.qte-recue').forEach(function(input) {
+        input.addEventListener('input', function() {
+            calculerEcart(this);
+        });
+        
+        // Trigger initial pour afficher les écarts existants
+        calculerEcart(input);
+    });
+});
+
+// Calcule et affiche l'écart pour une ligne
+function calculerEcart(inputRecue) {
+    const index = inputRecue.dataset.index;
+    const inputCommandee = document.querySelector(`input[name="lignes[${index}].quantiteCommandee"]`);
+    const commandee = parseInt(inputCommandee.value) || 0;
+    const recue = parseInt(inputRecue.value) || 0;
+    const ecart = recue - commandee;
+    
+    const ecartSpan = document.getElementById(`ecart_${index}`);
+    ecartSpan.textContent = ecart;
+    
+    // Colorier selon l'écart
+    ecartSpan.className = 'badge';
+    if (ecart > 0) {
+        ecartSpan.classList.add('bg-warning', 'text-dark');
+    } else if (ecart < 0) {
+        ecartSpan.classList.add('bg-danger');
+    } else {
+        ecartSpan.classList.add('bg-success');
+    }
+    
+    // Vérifier si des écarts existent globalement
+    verifierEcartsGlobaux();
+}
+
+// Vérifie si des écarts existent et affiche l'alerte
+function verifierEcartsGlobaux() {
+    let hasEcarts = false;
+    document.querySelectorAll('.qte-recue').forEach(function(input) {
+        const index = input.dataset.index;
+        const inputCommandee = document.querySelector(`input[name="lignes[${index}].quantiteCommandee"]`);
+        const commandee = parseInt(inputCommandee.value) || 0;
+        const recue = parseInt(input.value) || 0;
+        if (recue !== commandee) {
+            hasEcarts = true;
+        }
+    });
+    
+    const alertDiv = document.getElementById('alert-ecarts');
+    if (hasEcarts) {
+        alertDiv.classList.remove('d-none');
+    } else {
+        alertDiv.classList.add('d-none');
+    }
+}
+
+// Charger les emplacements quand le dépôt change
+function afficherEmplacements(selectDepot, indexLigne) {
+    const depotId = selectDepot.value;
+    const selectEmplacement = document.getElementById('emplacement_' + indexLigne);
+    
+    // Réinitialiser
+    selectEmplacement.innerHTML = '<option value="">Sélectionner emplacement...</option>';
+    selectEmplacement.disabled = true;
+    
+    if (!depotId) {
+        return;
+    }
+    
+    // Charger les emplacements du dépôt via API
+    const url = '/emplacements/api/by-depot/' + depotId;
+    
+    fetch(url)
+        .then(function(response) {
+            if (!response.ok) {
+                console.error('Erreur API:', response.status);
+                return [];
+            }
+            return response.json();
+        })
+        .then(function(emplacements) {
+            if (emplacements && emplacements.length > 0) {
+                selectEmplacement.disabled = false;
+                emplacements.forEach(function(emplacement) {
+                    const option = document.createElement('option');
+                    option.value = emplacement.id;
+                    option.textContent = emplacement.code;
+                    selectEmplacement.appendChild(option);
+                });
+            } else {
+                selectEmplacement.innerHTML = '<option value="">Aucun emplacement disponible</option>';
+            }
+        })
+        .catch(function(error) {
+            console.error('Erreur lors du chargement des emplacements:', error);
+            selectEmplacement.innerHTML = '<option value="">Erreur de chargement</option>';
+        });
+}
+</script>
+</th:block>

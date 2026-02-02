@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Bon de commande</title>
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        document.addEventListener('DOMContentLoaded', function() {
+            const fournisseurSelect = document.getElementById('fournisseur');
+            const demandeSelect = document.getElementById('demandeAchat');
+            const montantInput = document.getElementById('montant');
+            const recommendationDiv = document.getElementById('recommendation');
+            const fournisseurErrorDiv = document.getElementById('fournisseurError');
+
+            function calculerMontant() {
+                const fournisseurId = fournisseurSelect.value;
+                const demandeId = demandeSelect.value;
+
+                if (fournisseurId && demandeId) {
+                    // Appel AJAX pour récupérer le montant calculé
+                    fetch(`/bons-commande/calculer-montant?demandeId=${demandeId}&fournisseurId=${fournisseurId}`)
+                        .then(response => response.json())
+                        .then(data => {
+                            montantInput.value = data.montant;
+                        })
+                        .catch(error => {
+                            console.error('Erreur lors du calcul du montant:', error);
+                        });
+                }
+            }
+
+            function verifierFournisseurComplet() {
+                const fournisseurId = fournisseurSelect.value;
+                const demandeId = demandeSelect.value;
+
+                if (!fournisseurId || !demandeId) {
+                    fournisseurErrorDiv.innerHTML = '';
+                    return;
+                }
+
+                // Vérifier si le fournisseur peut fournir tous les articles
+                fetch(`/bons-commande/verifier-fournisseur?demandeId=${demandeId}&fournisseurId=${fournisseurId}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (!data.complet && data.articlesManquants && data.articlesManquants.length > 0) {
+                            const articlesHtml = data.articlesManquants.map(article => `<li>${article}</li>`).join('');
+                            fournisseurErrorDiv.innerHTML = `
+                                <div class="alert alert-danger">
+                                    <i class="bi bi-exclamation-circle-fill"></i> <strong>Fournisseur incomplet</strong>
+                                    <p class="mb-2">Ce fournisseur ne possède pas les articles suivants :</p>
+                                    <ul class="mb-0">
+                                        ${articlesHtml}
+                                    </ul>
+                                </div>
+                            `;
+                            montantInput.value = '0';
+                        } else {
+                            fournisseurErrorDiv.innerHTML = '';
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Erreur lors de la vérification du fournisseur:', error);
+                    });
+            }
+
+            function afficherRecommandation() {
+                const demandeId = demandeSelect.value;
+
+                if (!demandeId) {
+                    recommendationDiv.innerHTML = '';
+                    return;
+                }
+
+                // Appel AJAX pour obtenir le meilleur fournisseur
+                fetch(`/bons-commande/recommander-fournisseur?demandeId=${demandeId}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.error) {
+                            recommendationDiv.innerHTML = `
+                                <div class="alert alert-warning">
+                                    <i class="bi bi-exclamation-triangle"></i> ${data.error}
+                                </div>
+                            `;
+                        } else {
+                            recommendationDiv.innerHTML = `
+                                <div class="alert alert-success">
+                                    <i class="bi bi-star-fill"></i> <strong>Recommandation:</strong> 
+                                    ${data.fournisseurNom} offre le meilleur prix total de ${data.montant} Ar
+                                    <button type="button" class="btn btn-sm btn-success ms-2" onclick="selectRecommendedFournisseur(${data.fournisseurId})">
+                                        <i class="bi bi-check"></i> Sélectionner
+                                    </button>
+                                </div>
+                            `;
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Erreur lors de la recommandation:', error);
+                    });
+            }
+
+            window.selectRecommendedFournisseur = function(fournisseurId) {
+                fournisseurSelect.value = fournisseurId;
+                verifierFournisseurComplet();
+                calculerMontant();
+            };
+
+            // Recalculer quand on change le fournisseur ou la demande
+            fournisseurSelect.addEventListener('change', function() {
+                verifierFournisseurComplet();
+                calculerMontant();
+            });
+            demandeSelect.addEventListener('change', function() {
+                calculerMontant();
+                afficherRecommandation();
+                verifierFournisseurComplet();
+            });
+            
+            // Calculer immédiatement au chargement si les valeurs sont déjà sélectionnées (mode édition)
+            calculerMontant();
+            afficherRecommandation();
+            verifierFournisseurComplet();
+        });
+        /*]]>*/
+    </script>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4>
+                <i class="bi bi-file-text"></i>
+                <span th:text="${commande.id != null} ? 'Modifier le bon' : 'Nouveau bon de commande'"></span>
+            </h4>
+            <a th:href="@{/bons-commande}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Retour
+            </a>
+        </div>
+
+        <div class="form-container">
+            <form th:action="@{/bons-commande/save}" method="post" th:object="${commande}">
+                <input type="hidden" th:field="*{id}">
+                
+                <!-- Zone de recommandation -->
+                <div id="recommendation" class="mb-3"></div>
+                
+                <!-- Zone d'erreur fournisseur -->
+                <div id="fournisseurError" class="mb-3"></div>
+                
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="fournisseur" class="form-label">Fournisseur *</label>
+                        <select class="form-select" id="fournisseur" name="fournisseur.id" required>
+                            <option value="">Sélectionner un fournisseur</option>
+                            <option th:each="f : ${fournisseurs}" th:value="${f.id}" th:text="${f.libelle}"
+                                    th:selected="${commande.fournisseur != null and commande.fournisseur.id == f.id}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="demandeAchat" class="form-label">Demande d'achat *</label>
+                        <select class="form-select" id="demandeAchat" name="demandeAchat.id" required>
+                            <option value="">Sélectionner une demande</option>
+                            <option th:each="d : ${demandes}" th:value="${d.id}" 
+                                    th:text="|#${d.id} - ${d.description}|"
+                                    th:selected="${commande.demandeAchat != null and commande.demandeAchat.id == d.id}"></option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="montant" class="form-label">Montant *</label>
+                    <div class="input-group">
+                        <input type="number" step="0.01" class="form-control" id="montant" th:field="*{montant}" required>
+                        <span class="input-group-text">Ar</span>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg"></i> Enregistrer
+                    </button>
+                    <a th:href="@{/bons-commande}" class="btn btn-secondary">Annuler</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

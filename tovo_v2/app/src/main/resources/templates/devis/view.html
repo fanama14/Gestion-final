@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/main}">
+<head>
+    <title th:text="'Devis N°' + ${devis.id}">Devis</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="container mt-4">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 th:text="'Devis N° ' + ${devis.id}"></h5>
+                    <div th:if="${devis.statut == null or devis.statut.name() != 'VALIDE'}">
+                        <form th:action="@{'/commandes-client/from-devis/' + ${devis.id}}" method="post" style="display:inline">
+                            <button class="btn btn-primary">Créer commande</button>
+                        </form>
+                        <a th:href="@{'/devis/' + ${devis.id} + '/edit'}" class="btn btn-secondary ms-2">Modifier</a>
+                        <a href="/devis" class="btn btn-light ms-2">Retour</a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <strong>Client:</strong>
+                            <div><span th:text="${devis.nomClient}"></span></div>
+                            <div th:if="${devis.client != null}">
+                                <small th:text="${devis.client.telephone != null ? 'Tel: ' + devis.client.telephone : ''}"></small>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <strong>Dates &amp; statut</strong>
+                            <div><strong>Date création:</strong>
+                                <span th:text="${devis.dateCreation != null ? #temporals.format(devis.dateCreation,'yyyy-MM-dd') : ''}"></span>
+                            </div>
+                            <div><strong>Date échéance:</strong>
+                                <span th:text="${devis.dateEcheance != null ? #temporals.format(devis.dateEcheance,'yyyy-MM-dd') : ''}"></span>
+                            </div>
+                            <div><strong>Statut:</strong> <span th:text="${devis.statut}"></span></div>
+                            <div><strong>Date statut:</strong>
+                                <span th:text="${devis.statutDate != null ? #temporals.format(devis.statutDate,'yyyy-MM-dd') : ''}"></span>
+                            </div>
+                            <div>
+                                <strong>Créé par:</strong>
+                                <span th:text="${devis.utilisateur != null ? devis.utilisateur.nom : ''}"></span>
+                                <small th:text="${devis.utilisateur != null ? (devis.utilisateur.email != null ? ' (' + devis.utilisateur.email + ')' : '') : ''}"></small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h6>Lignes</h6>
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Produit</th>
+                                <th>Quantité</th>
+                                <th>Prix Unitaire</th>
+                                <th>Montant</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="ligne : ${devis.lignes}">
+                                <td th:text="${ligne.produit != null ? ligne.produit.libelle : ''}"></td>
+                                <td th:text="${ligne.quantite}"></td>
+                                <td th:text="${#numbers.formatDecimal(ligne.prixUnitaire, 1, 2)} + ' Ar'"></td>
+                                <td th:text="${#numbers.formatDecimal(ligne.montantLigne, 1, 2)} + ' Ar'"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <div class="mt-3">
+                        <strong>Total HT: </strong>
+                        <span th:text="${#numbers.formatDecimal(devis.montantTotal, 1, 2)} + ' Ar'"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Détail de la facture fournisseur</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4><i class="bi bi-file-earmark-text"></i> Facture fournisseur #<span th:text="${facture.id}"></span></h4>
+            <a th:href="@{/factures-fournisseur}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Retour
+            </a>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title">Informations générales</h5>
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>Date de création:</strong> 
+                            <span th:text="${#temporals.format(facture.dateCreation, 'dd/MM/yyyy')}"></span>
+                        </p>
+                        <p><strong>Montant:</strong> 
+                            <span class="h5" th:text="${#numbers.formatDecimal(facture.montant, 0, 2)} + ' Ar'"></span>
+                        </p>
+                        <p><strong>Statut:</strong>
+                            <span class="badge fs-6" 
+                                  th:classappend="${facture.mouvementCaisse != null ? 'bg-primary' : (facture.estValide == null ? 'bg-warning' : (facture.estValide ? 'bg-success' : 'bg-danger'))}"
+                                  th:text="${statut}"></span>
+                        </p>
+                        <p th:if="${facture.mouvementCaisse != null}">
+                            <strong>Paiement:</strong>
+                            <span class="badge bg-info fs-6">
+                                <i class="bi bi-check-circle-fill"></i> Payée le 
+                                <span th:text="${#temporals.format(facture.mouvementCaisse.dateCreation, 'dd/MM/yyyy')}"></span>
+                            </span>
+                        </p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Bon de commande:</strong> 
+                            <a th:href="@{/bons-commande/view/{id}(id=${facture.bonCommande.id})}" 
+                               th:text="'BC-' + ${facture.bonCommande.id}"></a>
+                        </p>
+                        <p><strong>Montant BC:</strong> 
+                            <span th:text="${#numbers.formatDecimal(facture.bonCommande.montant, 0, 2)} + ' Ar'"></span>
+                        </p>
+                        <p><strong>Fournisseur:</strong> 
+                            <span th:text="${facture.bonCommande.fournisseur?.libelle}"></span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4 border-warning" th:if="${problemes != null && !problemes.empty}">
+            <div class="card-header bg-warning text-white">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-exclamation-triangle"></i> Problèmes détectés par le 3-Way Match
+                </h5>
+            </div>
+            <div class="card-body">
+                <ul class="mb-0">
+                    <li th:each="probleme : ${problemes}" th:text="${probleme}" class="text-danger"></li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Écarts de réception détectés -->
+        <div class="card mb-4 border-info" th:if="${ecartsReception != null && !ecartsReception.empty}">
+            <div class="card-header bg-info text-white">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-info-circle"></i> Écarts de quantité détectés
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning">
+                    <strong>Des écarts ont été détectés entre la commande et la réception.</strong><br>
+                    Vérifiez l'historique des modifications ci-dessous pour comprendre les ajustements effectués.
+                </div>
+                <ul class="mb-0">
+                    <li th:each="ecart : ${ecartsReception}" th:text="${ecart}" class="text-primary"></li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Historique des modifications du BC et des Réceptions -->
+        <div class="card mb-4" th:if="${historiques != null && !historiques.empty}">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-clock-history"></i> Historique des modifications
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i>
+                    Les écarts peuvent être justifiés par les actions suivantes effectuées lors de la réception :
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Date</th>
+                                <th>Utilisateur</th>
+                                <th>Action</th>
+                                <th>Statut</th>
+                                <th>Commentaire</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="historique : ${historiques}">
+                                <td th:text="${#temporals.format(historique.dateAction, 'dd/MM/yyyy HH:mm')}"></td>
+                                <td th:text="${historique.utilisateur?.nom}"></td>
+                                <td>
+                                    <span class="badge" 
+                                          th:classappend="${historique.action == 'AJUSTEMENT_PRIX' ? 'bg-warning' : 
+                                                          (historique.action == 'ACCEPTATION_PARTIELLE' ? 'bg-success' : 
+                                                          (historique.action == 'CONTESTATION' ? 'bg-danger' : 'bg-secondary'))}"
+                                          th:text="${historique.action}"></span>
+                                </td>
+                                <td>
+                                    <span th:text="${historique.ancienStatut} + ' → ' + ${historique.nouveauStatut}"></span>
+                                </td>
+                                <td th:text="${historique.commentaire}"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title">Informations de validation</h5>
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i>
+                    Le système effectue automatiquement un contrôle <strong>3-Way Match</strong> :
+                    <ul class="mb-0 mt-2">
+                        <li>Vérification que le BC possède au moins une réception validée</li>
+                        <li>Comparaison du montant de la facture avec le montant du BC (tolérance ±2%)</li>
+                        <li>Contrôle des écarts de quantité entre la commande et la réception</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <!-- Validation normale : visible si pas encore validée ET pas d'écarts de réception -->
+            <form th:if="${facture.estValide == null && (ecartsReception == null || ecartsReception.empty)}" 
+                  th:action="@{/factures-fournisseur/valider-3way/{id}(id=${facture.id})}" 
+                  method="post">
+                <button type="submit" class="btn btn-success">
+                    <i class="bi bi-check-circle"></i> Valider 3-Way Match
+                </button>
+            </form>
+
+            <!-- Décision utilisateur : visible si pas encore validée ET écarts de réception détectés -->
+            <div th:if="${facture.estValide == null && ecartsReception != null && !ecartsReception.empty}" 
+                 class="d-flex gap-2 align-items-center">
+                <div class="alert alert-info mb-0 py-2 px-3">
+                    <i class="bi bi-question-circle"></i> Des écarts ont été détectés. Quelle décision souhaitez-vous prendre ?
+                </div>
+                
+                <form th:action="@{/factures-fournisseur/signaler-litige/{id}(id=${facture.id})}" 
+                      method="post">
+                    <button type="submit" class="btn btn-danger" 
+                            onclick="return confirm('Confirmer le signalement d\'un litige ? La facture sera bloquée.')">
+                        <i class="bi bi-exclamation-octagon"></i> Signaler un Litige
+                    </button>
+                </form>
+
+                <form th:action="@{/factures-fournisseur/accepter-malgre-ecarts/{id}(id=${facture.id})}" 
+                      method="post">
+                    <button type="submit" class="btn btn-success" 
+                            onclick="return confirm('Confirmer l\'acceptation de la facture malgré les écarts ?')">
+                        <i class="bi bi-check-circle"></i> Accepter quand même
+                    </button>
+                </form>
+            </div>
+            
+            <a th:if="${facture.estValide == null}" 
+               th:href="@{/factures-fournisseur/edit/{id}(id=${facture.id})}" 
+               class="btn btn-warning">
+                <i class="bi bi-pencil"></i> Modifier
+            </a>
+
+            <!-- Bouton de paiement : visible uniquement si facture validée ET non encore payée -->
+            <a th:if="${facture.estValide == true && facture.mouvementCaisse == null}" 
+               sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_FINANCE')"
+               th:href="@{/factures-fournisseur/payer/{id}(id=${facture.id})}" 
+               class="btn btn-primary">
+                <i class="bi bi-credit-card"></i> Procéder au paiement
+            </a>
+
+            <!-- Bouton Export PDF avant paiement -->
+            <a th:if="${facture.mouvementCaisse == null}" 
+               th:href="@{/factures-fournisseur/pdf/{id}(id=${facture.id})}" 
+               class="btn btn-outline-danger"
+               target="_blank">
+                <i class="bi bi-file-pdf"></i> Export PDF (Brouillon)
+            </a>
+
+            <!-- Badge "Déjà payée" si paiement effectué -->
+            <span th:if="${facture.mouvementCaisse != null}" 
+                  class="btn btn-success disabled">
+                <i class="bi bi-check-circle-fill"></i> Facture payée
+            </span>
+
+            <!-- Bouton Export PDF après paiement -->
+            <a th:if="${facture.mouvementCaisse != null}" 
+               th:href="@{/factures-fournisseur/pdf/{id}(id=${facture.id})}" 
+               class="btn btn-danger"
+               target="_blank">
+                <i class="bi bi-file-pdf-fill"></i> Export PDF (Payée)
+            </a>
+        </div>
+    </div>
+</body>
+</html>

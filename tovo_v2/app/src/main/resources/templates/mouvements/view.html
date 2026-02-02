@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Detail Mouvement</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <!-- En-tete -->
+        <div class="page-header mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb mb-1">
+                            <li class="breadcrumb-item"><a th:href="@{/dashboard}">Accueil</a></li>
+                            <li class="breadcrumb-item"><a th:href="@{/mouvements}">Mouvements</a></li>
+                            <li class="breadcrumb-item active">Detail</li>
+                        </ol>
+                    </nav>
+                    <h4 class="page-title mb-0">Detail du mouvement</h4>
+                </div>
+                <div class="col-md-6 text-end">
+                    <a th:href="@{/mouvements}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i> Retour
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-8">
+                <!-- Informations principales -->
+                <div class="card mb-4">
+                    <div class="card-header py-3 d-flex justify-content-between align-items-center"
+                         th:classappend="${mouvement.typeLibelle == 'ENTREE'} ? 'bg-success text-white' : (${mouvement.typeLibelle == 'SORTIE'} ? 'bg-warning' : 'bg-info text-white')">
+                        <h6 class="mb-0">
+                            <i class="bi me-2" 
+                               th:classappend="${mouvement.typeLibelle == 'ENTREE'} ? 'bi-box-arrow-in-down' : (${mouvement.typeLibelle == 'SORTIE'} ? 'bi-box-arrow-up' : 'bi-arrow-left-right')"></i>
+                            Mouvement <span th:text="${mouvement.reference}">-</span>
+                        </h6>
+                        <span class="badge bg-white text-dark" th:text="${mouvement.typeLibelle}">-</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <table class="table table-borderless mb-0">
+                                    <tr>
+                                        <th class="text-muted ps-0" style="width: 40%;">Reference</th>
+                                        <td class="fw-bold" th:text="${mouvement.reference}">-</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted ps-0">Date / Heure</th>
+                                        <td th:text="${#temporals.format(mouvement.dateCreation, 'dd/MM/yyyy HH:mm:ss')}">-</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted ps-0">Type</th>
+                                        <td>
+                                            <span class="badge" 
+                                                  th:classappend="${mouvement.typeLibelle == 'ENTREE'} ? 'bg-success' : (${mouvement.typeLibelle == 'SORTIE'} ? 'bg-danger' : 'bg-info')"
+                                                  th:text="${mouvement.typeLibelle}">-</span>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted ps-0">Document ref.</th>
+                                        <td th:text="${mouvement.documentReference ?: '-'}">-</td>
+                                    </tr>
+                                </table>
+                            </div>
+                            <div class="col-md-6">
+                                <table class="table table-borderless mb-0">
+                                    <tr>
+                                        <th class="text-muted ps-0" style="width: 40%;">Utilisateur</th>
+                                        <td th:text="${mouvement.utilisateurNom}">-</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted ps-0">Enregistre le</th>
+                                        <td th:text="${mouvement.dateHeureCreation != null} ? ${#temporals.format(mouvement.dateHeureCreation, 'dd/MM/yyyy HH:mm')} : '-'">-</td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quantite -->
+                <div class="card mb-4">
+                    <div class="card-body text-center py-4">
+                        <p class="text-muted mb-2">Quantite mouvementee</p>
+                        <h1 class="display-4 mb-0" 
+                            th:classappend="${mouvement.typeLibelle == 'ENTREE'} ? 'text-success' : (${mouvement.typeLibelle == 'SORTIE'} ? 'text-danger' : 'text-info')"
+                            th:text="${mouvement.quantite}">0</h1>
+                    </div>
+                </div>
+
+                <!-- Stock concerne -->
+                <div class="card mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Stock concerne</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-md-8">
+                                <h5 class="mb-1" th:text="${mouvement.produitLibelle}">-</h5>
+                                <p class="text-muted mb-2">
+                                    Code lot: <span class="fw-medium" th:text="${mouvement.stockCodeLot}">-</span>
+                                </p>
+                            </div>
+                            <div class="col-md-4 text-end">
+                                <a th:href="@{/stocks/view/{id}(id=${mouvement.stockId})}" class="btn btn-outline-primary btn-sm">
+                                    Voir le stock
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Emplacements -->
+                <div class="card" th:if="${mouvement.emplacementSourceCode != null or mouvement.emplacementDestinationCode != null}">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Emplacements</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-5" th:if="${mouvement.emplacementSourceCode != null}">
+                                <div class="border rounded p-3 text-center">
+                                    <p class="text-muted mb-1">Source</p>
+                                    <h5 class="mb-1" th:text="${mouvement.emplacementSourceCode}">-</h5>
+                                </div>
+                            </div>
+                            <div class="col-md-2 d-flex align-items-center justify-content-center" th:if="${mouvement.emplacementSourceCode != null and mouvement.emplacementDestinationCode != null}">
+                                <i class="bi bi-arrow-right fs-3 text-muted"></i>
+                            </div>
+                            <div class="col-md-5" th:if="${mouvement.emplacementDestinationCode != null}">
+                                <div class="border rounded p-3 text-center">
+                                    <p class="text-muted mb-1">Destination</p>
+                                    <h5 class="mb-1" th:text="${mouvement.emplacementDestinationCode}">-</h5>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panneau lateral -->
+            <div class="col-lg-4">
+                <!-- Motif -->
+                <div class="card mb-4" th:if="${mouvement.motif != null and !mouvement.motif.isEmpty()}">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Motif</h6>
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-0" th:text="${mouvement.motif}">-</p>
+                    </div>
+                </div>
+
+                <!-- Tracabilite -->
+                <div class="card">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Tracabilite</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="timeline">
+                            <div class="timeline-item">
+                                <div class="timeline-marker bg-primary"></div>
+                                <div class="timeline-content">
+                                    <p class="mb-0 fw-medium">Mouvement cree</p>
+                                    <small class="text-muted" th:text="${#temporals.format(mouvement.dateCreation, 'dd/MM/yyyy HH:mm')}">-</small>
+                                    <small class="d-block text-muted" th:text="|Par ${mouvement.utilisateurNom}|">-</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .timeline {
+            position: relative;
+            padding-left: 30px;
+        }
+        .timeline-item {
+            position: relative;
+            padding-bottom: 20px;
+        }
+        .timeline-item:last-child {
+            padding-bottom: 0;
+        }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -25px;
+            top: 10px;
+            height: calc(100% - 10px);
+            width: 2px;
+            background-color: #e9ecef;
+        }
+        .timeline-item:last-child::before {
+            display: none;
+        }
+        .timeline-marker {
+            position: absolute;
+            left: -30px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            top: 4px;
+        }
+    </style>
+</body>
+</html>

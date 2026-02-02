@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Détail Bon de commande</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4><i class="bi bi-file-text"></i> Détail du bon de commande</h4>
+            <div>
+                <a th:if="${commande.statut == 0}" 
+                   th:href="@{/bons-commande/envoyer/{id}(id=${commande.id})}" 
+                   class="btn btn-primary">
+                    <i class="bi bi-send"></i> Envoyer
+                </a>
+                <a th:if="${commande.statut == 1 and (currentUser.id != commande.utilisateur.id or currentUser.utilisateurRoles.![role.libelle].contains('ADMIN'))}" 
+                   th:href="@{/bons-commande/confirmer/{id}(id=${commande.id})}" 
+                   class="btn btn-success">
+                    <i class="bi bi-check-lg"></i> Confirmer
+                </a>
+                    	<a th:if="${commande.statut != null and commande.statut >= 2}"
+                       th:href="@{/bons-commande/pdf/{id}(id=${commande.id})}"
+                       class="btn btn-outline-secondary">
+                        <i class="bi bi-file-earmark-pdf"></i> Exporter PDF
+                    </a>
+
+                    	<a th:if="${commande.statut != null and commande.statut >= 2 and (commande.bonReceptions == null or #lists.isEmpty(commande.bonReceptions))}"
+                       th:href="@{/bons-commande/create-reception/{id}(id=${commande.id})}"
+                       class="btn btn-primary">
+                        <i class="bi bi-box-arrow-in-down"></i> Créer réception
+                    </a>
+
+                    <a th:if="${commande.statut != null and commande.statut >= 2 and !hasFacturePaye}"
+                       th:href="@{/factures-fournisseur/new(bonCommandeId=${commande.id})}"
+                       class="btn btn-outline-primary">
+                        <i class="bi bi-receipt"></i> Créer facture
+                    </a>
+
+                <a th:href="@{/bons-commande}" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Retour
+                </a>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="form-container">
+                    <h5 class="mb-4">Informations générales</h5>
+                    <table class="table table-borderless">
+                        <tr>
+                            <th class="text-muted" style="width: 40%;">N° Commande</th>
+                            <td th:text="${commande.id}"></td>
+                        </tr>
+                        <tr>
+                            <th class="text-muted">Fournisseur</th>
+                            <td th:text="${commande.fournisseur?.libelle}"></td>
+                        </tr>
+                        <tr>
+                            <th class="text-muted">Montant</th>
+                            <td th:text="|${#numbers.formatDecimal(commande.montant, 0, 'COMMA', 2, 'POINT')} Ar|"></td>
+                        </tr>
+                        <tr>
+                            <th class="text-muted">Date de création</th>
+                            <td th:text="${#temporals.format(commande.dateCreation, 'dd/MM/yyyy')}"></td>
+                        </tr>
+                        <tr>
+                            <th class="text-muted">Créé par</th>
+                            <td th:text="${commande.utilisateur?.nom}"></td>
+                        </tr>
+                        <tr>
+                            <th class="text-muted">Statut</th>
+                            <td>
+                                <span class="badge" 
+                                      th:classappend="'badge-status-' + ${commande.statut}"
+                                      th:text="${commande.statutLibelle}"></span>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="form-container">
+                    <h5 class="mb-4">Demande d'achat associée</h5>
+                    <table class="table table-borderless">
+                        <tr>
+                            <th class="text-muted" style="width: 40%;">N° Demande</th>
+                            <td th:text="${commande.demandeAchat?.id}"></td>
+                        </tr>
+                        <tr>
+                            <th class="text-muted">Description</th>
+                            <td th:text="${commande.demandeAchat?.description}"></td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-container mt-4">
+            <h5 class="mb-4">Historique</h5>
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Utilisateur</th>
+                        <th>Statut</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="hist : ${commande.historiques}">
+                        <td th:text="${#temporals.format(hist.dateCreation, 'dd/MM/yyyy')}"></td>
+                        <td th:text="${hist.utilisateur?.nom}"></td>
+                            <td>
+                                <span class="badge" 
+                                      th:classappend="'badge-status-' + ${hist.statut}"
+                                      th:text="${hist.statutLibelle}"></span>
+                            </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(commande.historiques)}">
+                        <td colspan="3" class="text-center text-muted">Aucun historique</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>

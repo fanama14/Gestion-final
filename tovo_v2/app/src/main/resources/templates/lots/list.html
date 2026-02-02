@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Gestion des Lots</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <!-- En-tete -->
+        <div class="page-header mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <h4 class="page-title mb-0">Gestion des Lots</h4>
+                    <p class="text-muted mb-0">Tracabilite et gestion des lots de produits</p>
+                </div>
+                <div class="col-md-6 text-end">
+                    <a th:href="@{/lots/new}" class="btn btn-primary">
+                        <i class="bi bi-plus-lg me-1"></i> Nouveau lot
+                    </a>
+                    <form th:action="@{/lots/bloquer-expires}" method="post" class="d-inline ms-2">
+                        <button type="submit" class="btn btn-outline-danger" 
+                                onclick="return confirm('Bloquer tous les lots expires ?')">
+                            <i class="bi bi-lock me-1"></i> Bloquer expires
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistiques -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-3">
+                <div class="card h-100 border-primary">
+                    <div class="card-body text-center">
+                        <h3 class="text-primary mb-1" th:text="${totalLots ?: 0}">0</h3>
+                        <p class="text-muted mb-0">Total Lots</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card h-100 border-success">
+                    <div class="card-body text-center">
+                        <h3 class="text-success mb-1" th:text="${lotsActifs ?: 0}">0</h3>
+                        <p class="text-muted mb-0">Lots actifs</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card h-100 border-danger">
+                    <div class="card-body text-center">
+                        <h3 class="text-danger mb-1" th:text="${lotsBloques ?: 0}">0</h3>
+                        <p class="text-muted mb-0">Lots bloques</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card h-100 border-warning">
+                    <div class="card-body text-center">
+                        <h3 class="text-warning mb-1" th:text="${lotsExpires ?: 0}">0</h3>
+                        <p class="text-muted mb-0">Lots expires</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filtres -->
+        <div class="card filter-card mb-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0">
+                    <i class="bi bi-funnel me-2"></i>Filtres
+                </h6>
+            </div>
+            <div class="card-body">
+                <form th:action="@{/lots}" method="get" class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Code lot</label>
+                        <input type="text" name="codeLot" class="form-control" placeholder="Rechercher..." th:value="${codeLot}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Produit</label>
+                        <select name="produitId" class="form-select">
+                            <option value="">Tous les produits</option>
+                            <option th:each="p : ${produits}" th:value="${p.id}" th:text="${p.libelle}"
+                                    th:selected="${produitId == p.id}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Statut</label>
+                        <select name="bloque" class="form-select">
+                            <option value="">Tous</option>
+                            <option value="false" th:selected="${bloque == false}">Actifs</option>
+                            <option value="true" th:selected="${bloque == true}">Bloques</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label d-block">&nbsp;</label>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-search me-1"></i> Rechercher
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Tableau -->
+        <div class="card">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0">Liste des lots</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Numero Lot</th>
+                                <th>Produit</th>
+                                <th>Date reception</th>
+                                <th>DLC</th>
+                                <th>DLUO</th>
+                                <th>Statut</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="lot : ${lots}" th:class="${lot.expire} ? 'table-danger' : (${lot.procheDlc} ? 'table-warning' : '')">
+                                <td>
+                                    <span class="fw-medium" th:text="${lot.codeLot}">-</span>
+                                </td>
+                                <td>
+                                    <span th:text="${lot.produitLibelle}">-</span>
+                                    <small class="d-block text-muted" th:text="${lot.produitCode}"></small>
+                                </td>
+                                <td th:text="${lot.dateReception != null} ? ${#temporals.format(lot.dateReception, 'dd/MM/yyyy')} : '-'">-</td>
+                                <td>
+                                    <span th:if="${lot.dateDlc}" th:text="${#temporals.format(lot.dateDlc, 'dd/MM/yyyy')}">-</span>
+                                    <span th:if="${lot.dateDlc == null}" class="text-muted">-</span>
+                                    <span th:if="${lot.expire}" class="badge bg-danger ms-1">Expire</span>
+                                    <span th:if="${lot.procheDlc and !lot.expire}" class="badge bg-warning ms-1">Proche</span>
+                                </td>
+                                <td th:text="${lot.dateDluo != null} ? ${#temporals.format(lot.dateDluo, 'dd/MM/yyyy')} : '-'">-</td>
+                                <td>
+                                    <span class="badge" th:classappend="${lot.estBloque} ? 'bg-danger' : 'bg-success'"
+                                          th:text="${lot.estBloque} ? 'Bloque' : 'Actif'">-</span>
+                                </td>
+                                <td class="text-end">
+                                    <div class="btn-group btn-group-sm">
+                                        <a th:href="@{/lots/view/{id}(id=${lot.id})}" class="btn btn-outline-primary" title="Voir">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <a th:href="@{/lots/edit/{id}(id=${lot.id})}" class="btn btn-outline-warning" title="Modifier">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <form th:if="${!lot.estBloque}" th:action="@{/lots/bloquer/{id}(id=${lot.id})}" method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-outline-danger" title="Bloquer" onclick="return confirm('Bloquer ce lot ?')">
+                                                <i class="bi bi-lock"></i>
+                                            </button>
+                                        </form>
+                                        <form th:if="${lot.estBloque}" th:action="@{/lots/debloquer/{id}(id=${lot.id})}" method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-outline-success" title="Debloquer" onclick="return confirm('Debloquer ce lot ?')">
+                                                <i class="bi bi-unlock"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(lots)}">
+                                <td colspan="7" class="text-center py-5">
+                                    <i class="bi bi-inbox display-4 text-muted"></i>
+                                    <p class="text-muted mt-2 mb-0">Aucun lot trouve</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

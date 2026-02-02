@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Nouveau Transfert</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <!-- En-tete -->
+        <div class="page-header mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb mb-1">
+                            <li class="breadcrumb-item"><a th:href="@{/dashboard}">Accueil</a></li>
+                            <li class="breadcrumb-item"><a th:href="@{/transferts}">Transferts</a></li>
+                            <li class="breadcrumb-item active">Nouveau</li>
+                        </ol>
+                    </nav>
+                    <h4 class="page-title mb-0">Nouveau Transfert</h4>
+                </div>
+                <div class="col-md-6 text-end">
+                    <a th:href="@{/transferts}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i> Retour
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header bg-primary text-white py-3">
+                        <h6 class="mb-0">
+                            <i class="bi bi-arrow-left-right me-2"></i>Creer un transfert de stock
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/transferts/save}" method="post">
+                            <div class="row g-3">
+                                <!-- Stock -->
+                                <div class="col-md-12">
+                                    <label for="stockId" class="form-label">Stock a transferer <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="stockId" name="stockId" required onchange="updateStockInfo()">
+                                        <option value="">Selectionner un stock</option>
+                                        <option th:each="s : ${stocks}" th:value="${s.id}" 
+                                                th:selected="${selectedStockId != null and s.id == selectedStockId}"
+                                                th:text="|${s.codeLot} - ${s.produitLibelle} (Dispo: ${s.quantiteDisponible})|"
+                                                th:data-disponible="${s.quantiteDisponible}"
+                                                th:data-emplacement="${s.emplacementCode}"
+                                                th:data-depot="${s.depotNom}"
+                                                th:data-emplacementid="${s.emplacementId}"></option>
+                                    </select>
+                                </div>
+
+                                <!-- Emplacement source (hidden) -->
+                                <input type="hidden" id="emplacementSourceId" name="emplacementSourceId">
+
+                                <!-- Quantite -->
+                                <div class="col-md-6">
+                                    <label for="quantite" class="form-label">Quantite a transferer <span class="text-danger">*</span></label>
+                                    <input type="number" class="form-control" id="quantite" name="quantite" required min="0.01" step="0.01">
+                                    <small id="quantiteDispoInfo" class="text-muted"></small>
+                                </div>
+
+                                <!-- Emplacement source -->
+                                <div class="col-md-6">
+                                    <label class="form-label">Emplacement source</label>
+                                    <input type="text" class="form-control" id="emplacementSourceInfo" readonly disabled placeholder="Sera determine par le stock">
+                                </div>
+
+                                <!-- Depot destination -->
+                                <div class="col-md-6">
+                                    <label for="depotDestination" class="form-label">Depot destination <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="depotDestination" required onchange="loadEmplacementsDestination(this.value)">
+                                        <option value="">Selectionner un depot</option>
+                                        <option th:each="d : ${depots}" th:value="${d.id}" th:text="${d.nom}"></option>
+                                    </select>
+                                </div>
+
+                                <!-- Emplacement destination -->
+                                <div class="col-md-6">
+                                    <label for="emplacementDestinationId" class="form-label">Emplacement destination <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="emplacementDestinationId" name="emplacementDestinationId" required>
+                                        <option value="">Selectionner un emplacement</option>
+                                        <option th:each="e : ${emplacements}" th:value="${e.id}" th:text="${e.code}"></option>
+                                    </select>
+                                </div>
+
+                                <!-- Motif -->
+                                <div class="col-12">
+                                    <label for="motif" class="form-label">Motif du transfert</label>
+                                    <textarea class="form-control" id="motif" name="motif" rows="3" 
+                                              placeholder="Raison du transfert (ex: reorganisation, reapprovisionnement zone...)"></textarea>
+                                </div>
+                            </div>
+
+                            <hr class="my-4">
+
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check-lg me-1"></i> Creer le transfert
+                                </button>
+                                <a th:href="@{/transferts}" class="btn btn-outline-secondary">Annuler</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panneau lateral -->
+            <div class="col-lg-4">
+                <div class="card mb-3">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Informations</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-primary mb-0">
+                            <h6 class="alert-heading">Transfert de stock</h6>
+                            <hr>
+                            <p class="mb-2">Un transfert deplace une quantite de stock d'un emplacement vers un autre.</p>
+                            <p class="mb-0"><strong>Etapes :</strong> En attente &rarr; En cours &rarr; Termine</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Apercu -->
+                <div class="card" id="transfertPreview" style="display: none;">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Apercu du transfert</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="text-center py-3">
+                            <div class="row">
+                                <div class="col-5">
+                                    <div class="border rounded p-2">
+                                        <small class="text-muted d-block">Source</small>
+                                        <span id="previewSource" class="fw-medium">-</span>
+                                    </div>
+                                </div>
+                                <div class="col-2 d-flex align-items-center justify-content-center">
+                                    <i class="bi bi-arrow-right fs-4 text-primary"></i>
+                                </div>
+                                <div class="col-5">
+                                    <div class="border rounded p-2">
+                                        <small class="text-muted d-block">Destination</small>
+                                        <span id="previewDestination" class="fw-medium">-</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <th:block layout:fragment="scripts">
+    <script>
+        function updateStockInfo() {
+            const select = document.getElementById('stockId');
+            const selected = select.options[select.selectedIndex];
+            const disponible = selected.dataset.disponible;
+            const emplacement = selected.dataset.emplacement;
+            const depot = selected.dataset.depot;
+            const emplacementId = selected.dataset.emplacementid;
+            
+            if (disponible) {
+                document.getElementById('quantiteDispoInfo').textContent = 'Quantite disponible: ' + disponible;
+                document.getElementById('quantite').max = disponible;
+                document.getElementById('emplacementSourceInfo').value = emplacement ? emplacement + ' (' + depot + ')' : 'Non defini';
+                document.getElementById('emplacementSourceId').value = emplacementId || '';
+                document.getElementById('previewSource').textContent = emplacement || 'Non defini';
+                document.getElementById('transfertPreview').style.display = 'block';
+            } else {
+                document.getElementById('quantiteDispoInfo').textContent = '';
+                document.getElementById('emplacementSourceInfo').value = '';
+                document.getElementById('emplacementSourceId').value = '';
+                document.getElementById('transfertPreview').style.display = 'none';
+            }
+        }
+
+        function loadEmplacementsDestination(depotId) {
+            const emplacementSelect = document.getElementById('emplacementDestinationId');
+            
+            if (depotId) {
+                fetch('/emplacements/api/by-depot/' + depotId)
+                    .then(response => response.json())
+                    .then(data => {
+                        emplacementSelect.innerHTML = '<option value="">Selectionner un emplacement</option>';
+                        data.forEach(emp => {
+                            emplacementSelect.innerHTML += `<option value="${emp.id}">${emp.code} - ${emp.libelle || ''}</option>`;
+                        });
+                    });
+            } else {
+                emplacementSelect.innerHTML = '<option value="">Selectionner un emplacement</option>';
+            }
+        }
+
+        document.getElementById('emplacementDestinationId')?.addEventListener('change', function() {
+            const selected = this.options[this.selectedIndex];
+            if (selected.value) {
+                document.getElementById('previewDestination').textContent = selected.text.split(' - ')[0];
+            }
+        });
+    </script>
+    </th:block>
+</body>
+</html>

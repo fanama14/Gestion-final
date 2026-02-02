@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connexion - Inventis Pro</title>
+    <!-- Google Fonts - Poppins -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-box">
+            <!-- Logo et Titre -->
+            <div class="logo-section">
+                <div class="logo-icon">
+                    <i class="bi bi-gem"></i>
+                </div>
+                <h3>Inventis Pro</h3>
+                <p class="subtitle">Plateforme de Gestion Commerciale</p>
+            </div>
+
+            <!-- Messages d'erreur/succès -->
+            <div th:if="${param.error}" class="alert alert-danger">
+                <i class="bi bi-shield-exclamation"></i>
+                <span>Identifiants incorrects. Veuillez réessayer.</span>
+            </div>
+            <div th:if="${param.logout}" class="alert alert-info">
+                <i class="bi bi-box-arrow-left"></i>
+                <span>Session terminée avec succès.</span>
+            </div>
+            <div th:if="${success}" class="alert alert-success">
+                <i class="bi bi-check-circle"></i>
+                <span th:text="${success}"></span>
+            </div>
+
+            <!-- Formulaire de connexion -->
+            <form th:action="@{/login}" method="post">
+                <div class="mb-4">
+                    <label for="username" class="form-label">Adresse email</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-at"></i></span>
+                        <input type="email" 
+                               class="form-control" 
+                               id="username" 
+                               name="username" 
+                               placeholder="votre@email.com"
+                               required 
+                               autofocus>
+                    </div>
+                </div>
+                
+                <div class="mb-4">
+                    <label for="password" class="form-label">Mot de passe</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-key"></i></span>
+                        <input type="password" 
+                               class="form-control" 
+                               id="password" 
+                               name="password"
+                               placeholder="••••••••"
+                               required>
+                    </div>
+                </div>
+                
+                <div class="mb-4 form-check">
+                    <input type="checkbox" class="form-check-input" id="remember" name="remember-me">
+                    <label class="form-check-label" for="remember">Maintenir ma session active</label>
+                </div>
+                
+                <button type="submit" class="btn btn-primary w-100 btn-lg">
+                    <i class="bi bi-unlock"></i>
+                    Accéder à la plateforme
+                </button>
+            </form>
+
+            <hr class="my-4">
+            
+            <!-- Lien d'inscription -->
+            <div class="text-center">
+                <p class="text-muted mb-2">Première visite ?</p>
+                <a th:href="@{/register}" class="btn btn-outline-secondary">
+                    <i class="bi bi-person-plus"></i>
+                    Créer un compte
+                </a>
+            </div>
+            
+            <!-- Footer -->
+            <div class="text-center mt-4">
+                <small class="text-muted">
+                    © 2026 Inventis Pro - Tous droits réservés
+                </small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${devis.id != null ? 'Modifier le Devis' : 'Nouveau Devis'}"></title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="container-fluid mt-4">
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 th:text="${devis.id != null ? 'Modifier le Devis N°' + devis.id : 'Nouveau Devis'}"></h5>
+                        </div>
+                        <div class="card-body">
+                            <form th:action="${devis.id != null ? '/devis/' + devis.id : '/devis'}" method="post">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="nomClient" class="form-label">Client</label>
+                                            <select class="form-select" id="nomClient" name="nomClient" required>
+                                                <option value="">Sélectionner un client</option>
+                                                <option th:each="client : ${clients}"
+                                                        th:value="${client.nom + ' ' + client.prenom}"
+                                                        th:text="${client.nom + ' ' + client.prenom}"
+                                                        th:selected="${devis.nomClient == client.nom + ' ' + client.prenom}">
+                                                </option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="dateCreation" class="form-label">Date</label>
+                                            <input type="date" class="form-control" id="dateCreation" name="dateCreation"
+                                                   th:value="${devis.dateCreation != null ? #temporals.format(devis.dateCreation, 'yyyy-MM-dd') : #temporals.format(#temporals.createNow(), 'yyyy-MM-dd')}"
+                                                   required>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <hr>
+                                <h6>Lignes du Devis</h6>
+
+                                <div id="lignes-container">
+                                    <div class="ligne-devis mb-3 p-3 border rounded" th:each="ligne, iterStat : ${devis.lignes != null ? devis.lignes : {}}">
+                                        <div class="row">
+                                            <div class="col-md-4">
+                                                <label class="form-label">Produit</label>
+                                                <select class="form-select produit-select" th:name="'lignesProduitId'" required>
+                                                    <option value="">Sélectionner un produit</option>
+                                                    <option th:each="produit : ${produits}"
+                                                            th:value="${produit.id}"
+                                                            th:text="${produit.libelle}"                                                        th:data-prix="${produit.prix}"                                                            th:selected="${ligne.produit != null && ligne.produit.id == produit.id}">
+                                                    </option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-2">
+                                                <label class="form-label">Quantité</label>
+                                                <input type="number" class="form-control quantite-input" th:name="'lignesQuantite'"
+                                                       th:value="${ligne.quantite}" min="1" required>
+                                            </div>
+                                            <div class="col-md-2">
+                                                <label class="form-label">Prix Unit.</label>
+                                                <input type="number" class="form-control prix-input" th:name="'lignesPrixUnitaire'"
+                                                       th:value="${ligne.prixUnitaire}" step="0.01" min="0" required readonly>
+                                            </div>
+                                            <div class="col-md-2">
+                                                <label class="form-label">Montant</label>
+                                                <input type="number" class="form-control montant-ligne" readonly
+                                                       th:value="${ligne.montantLigne}">
+                                            </div>
+                                            <div class="col-md-2">
+                                                <label class="form-label">&nbsp;</label>
+                                                <button type="button" class="btn btn-danger btn-sm w-100 supprimer-ligne">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div id="ligne-template" class="ligne-devis mb-3 p-3 border rounded" style="display: none;">
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <label class="form-label">Produit</label>
+                                            <select class="form-select produit-select" name="lignesProduitId">
+                                                <option value="">Sélectionner un produit</option>
+                                                <option th:each="produit : ${produits}"
+                                                        th:value="${produit.id}"
+                                                        th:text="${produit.libelle}"
+                                                        th:data-prix="${produit.prix}">
+                                                </option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label class="form-label">Quantité</label>
+                                            <input type="number" class="form-control quantite-input" name="lignesQuantite" min="1">
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label class="form-label">Prix Unit.</label>
+                                            <input type="number" class="form-control prix-input" name="lignesPrixUnitaire" step="0.01" min="0" readonly>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label class="form-label">Montant</label>
+                                            <input type="number" class="form-control montant-ligne" readonly value="0.00">
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label class="form-label">&nbsp;</label>
+                                            <button type="button" class="btn btn-danger btn-sm w-100 supprimer-ligne">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <button type="button" id="ajouter-ligne" class="btn btn-outline-primary mb-3">
+                                    <i class="fas fa-plus"></i> Ajouter une ligne
+                                </button>
+
+                                <div class="row">
+                                    <div class="col-md-6 offset-md-6">
+                                        <div class="card bg-light">
+                                            <div class="card-body">
+                                                <div class="d-flex justify-content-between">
+                                                    <strong>Total HT:</strong>
+                                                    <span id="total-ht" th:text="${#numbers.formatDecimal(devis.montantTotal, 1, 2)} + ' Ar'">0.00 Ar</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="mt-4">
+                                    <button type="submit" class="btn btn-success">
+                                        <i class="fas fa-save"></i> Enregistrer
+                                    </button>
+                                    <a href="/devis" class="btn btn-secondary">
+                                        <i class="fas fa-times"></i> Annuler
+                                    </a>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <th:block layout:fragment="scripts">
+        <script>
+            // Script pour gérer l'ajout/suppression de lignes et le calcul automatique
+            document.addEventListener('DOMContentLoaded', function() {
+                const container = document.getElementById('lignes-container');
+                const ajouterBtn = document.getElementById('ajouter-ligne');
+
+                // Calculer le montant d'une ligne
+                function calculerMontantLigne(ligne) {
+                    const quantite = parseFloat(ligne.querySelector('.quantite-input').value) || 0;
+                    const prix = parseFloat(ligne.querySelector('.prix-input').value) || 0;
+                    const montant = quantite * prix;
+                    ligne.querySelector('.montant-ligne').value = montant.toFixed(2);
+                    return montant;
+                }
+
+                // Calculer le total
+                function calculerTotal() {
+                    let total = 0;
+                    document.querySelectorAll('.ligne-devis').forEach(ligne => {
+                        total += calculerMontantLigne(ligne);
+                    });
+                    document.getElementById('total-ht').textContent = total.toFixed(2) + ' Ar';
+                }
+
+                // Remplir le prix quand on sélectionne un produit
+                function remplirPrixDuProduit(ligne) {
+                    const select = ligne.querySelector('.produit-select');
+                    const prixInput = ligne.querySelector('.prix-input');
+                    const selectedOption = select.options[select.selectedIndex];
+                    const prix = selectedOption.getAttribute('data-prix');
+                    if (prix) {
+                        prixInput.value = prix;
+                    } else {
+                        prixInput.value = '';
+                    }
+                    calculerTotal();
+                }
+
+                // Événements pour le calcul automatique
+                container.addEventListener('change', function(e) {
+                    if (e.target.classList.contains('produit-select')) {
+                        const ligne = e.target.closest('.ligne-devis');
+                        remplirPrixDuProduit(ligne);
+                    }
+                });
+
+                container.addEventListener('input', function(e) {
+                    if (e.target.classList.contains('quantite-input')) {
+                        calculerTotal();
+                    }
+                });
+
+                // Ajouter une ligne
+                ajouterBtn.addEventListener('click', function() {
+                    const ligneIndex = document.querySelectorAll('.ligne-devis').length;
+                    const ligneTemplate = document.getElementById('ligne-template').cloneNode(true);
+                    ligneTemplate.style.display = 'block';
+                    ligneTemplate.querySelectorAll('input').forEach(input => input.value = '');
+                    ligneTemplate.querySelector('.montant-ligne').value = '0.00';
+                    // Ajouter required aux champs
+                    ligneTemplate.querySelector('select').required = true;
+                    ligneTemplate.querySelectorAll('input[type="number"]').forEach(input => input.required = true);
+                    // Rendre le prix readonly
+                    ligneTemplate.querySelector('.prix-input').readOnly = true;
+                    // Définir les noms avec index
+                    ligneTemplate.querySelector('select').name = `lignesProduitId`;
+                    ligneTemplate.querySelector('.quantite-input').name = `lignesQuantite`;
+                    ligneTemplate.querySelector('.prix-input').name = `lignesPrixUnitaire`;
+                    container.appendChild(ligneTemplate);
+                });
+
+                // Supprimer une ligne
+                container.addEventListener('click', function(e) {
+                    if (e.target.classList.contains('supprimer-ligne') || e.target.closest('.supprimer-ligne')) {
+                        if (document.querySelectorAll('.ligne-devis').length > 1) {
+                            e.target.closest('.ligne-devis').remove();
+                            calculerTotal();
+                        }
+                    }
+                });
+
+                // Calcul initial
+                calculerTotal();
+
+                // Supprimer les lignes vides avant soumission
+                document.querySelector('form').addEventListener('submit', function(e) {
+                    // Supprimer les lignes vides
+                    document.querySelectorAll('.ligne-devis').forEach(ligne => {
+                        const select = ligne.querySelector('select');
+                        const quantite = ligne.querySelector('.quantite-input');
+                        const prix = ligne.querySelector('.prix-input');
+                        if (select.value === "" || quantite.value === "" || prix.value === "" || quantite.value == "0" || prix.value == "0") {
+                            ligne.remove();
+                        }
+                    });
+                    // Vérifier qu'il reste au moins une ligne
+                    if (document.querySelectorAll('.ligne-devis').length === 0) {
+                        e.preventDefault();
+                        alert('Veuillez ajouter au moins une ligne complète.');
+                    }
+                });
+            });
+        </script>
+    </th:block>
+</body>
+</html>

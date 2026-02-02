@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Factures fournisseurs</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4><i class="bi bi-file-earmark-text"></i> Factures fournisseurs</h4>
+            <a th:href="@{/factures-fournisseur/new}" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i> Nouvelle facture
+            </a>
+        </div>
+
+        <div class="mb-3">
+            <div class="btn-group" role="group">
+                <a th:href="@{/factures-fournisseur}" class="btn btn-outline-secondary">
+                    Toutes (<span th:text="${countEnAttente + countConformes + countLitiges}"></span>)
+                </a>
+                <a th:href="@{/factures-fournisseur(filter='attente')}" class="btn btn-outline-warning">
+                    En attente (<span th:text="${countEnAttente}"></span>)
+                </a>
+                <a th:href="@{/factures-fournisseur(filter='conformes')}" class="btn btn-outline-success">
+                    Conformes (<span th:text="${countConformes}"></span>)
+                </a>
+                <a th:href="@{/factures-fournisseur(filter='litiges')}" class="btn btn-outline-danger">
+                    En litige (<span th:text="${countLitiges}"></span>)
+                </a>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Date</th>
+                        <th>Bon de commande</th>
+                        <th>Fournisseur</th>
+                        <th>Montant</th>
+                        <th>Statut</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="facture : ${factures}">
+                        <td th:text="${facture.id}"></td>
+                        <td th:text="${#temporals.format(facture.dateCreation, 'dd/MM/yyyy')}"></td>
+                        <td>
+                            <a th:href="@{/bons-commande/view/{id}(id=${facture.bonCommande.id})}" 
+                               th:text="'BC-' + ${facture.bonCommande.id}"></a>
+                        </td>
+                        <td th:text="${facture.bonCommande.fournisseur?.libelle}"></td>
+                        <td th:text="${#numbers.formatDecimal(facture.montant, 0, 2)} + ' Ar'"></td>
+                        <td>
+                            <span class="badge" 
+                                  th:classappend="${facture.mouvementCaisse != null ? 'bg-primary' : (facture.estValide == null ? 'bg-warning' : (facture.estValide ? 'bg-success' : 'bg-danger'))}"
+                                  th:text="${facture.mouvementCaisse != null ? 'Payée' : (facture.estValide == null ? 'En attente' : (facture.estValide ? 'Conforme' : 'Litige'))}"></span>
+                        </td>
+                        <td>
+                            <a th:href="@{/factures-fournisseur/view/{id}(id=${facture.id})}" 
+                               class="btn btn-sm btn-info btn-action">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a th:if="${facture.estValide == null}" 
+                               th:href="@{/factures-fournisseur/edit/{id}(id=${facture.id})}" 
+                               class="btn btn-sm btn-warning btn-action">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <a th:if="${facture.estValide == null}" 
+                               th:href="@{/factures-fournisseur/delete/{id}(id=${facture.id})}" 
+                               class="btn btn-sm btn-danger btn-action"
+                               onclick="return confirm('Êtes-vous sûr ?')">
+                                <i class="bi bi-trash"></i>
+                            </a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>

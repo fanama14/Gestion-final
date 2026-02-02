@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Facture</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            line-height: 1.6;
+        }
+        .header {
+            text-align: center;
+            border-bottom: 2px solid #333;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            color: #333;
+            margin: 0;
+            font-size: 24px;
+        }
+        .info-section {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+        }
+        .info-box {
+            width: 45%;
+        }
+        .info-box h3 {
+            margin-top: 0;
+            color: #666;
+            font-size: 14px;
+            text-transform: uppercase;
+        }
+        .info-box p {
+            margin: 5px 0;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background-color: #f5f5f5;
+            font-weight: bold;
+        }
+        .text-right {
+            text-align: right;
+        }
+        .total-section {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #f9f9f9;
+            border-radius: 5px;
+        }
+        .total-row {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 10px;
+        }
+        .total-label {
+            font-weight: bold;
+            margin-right: 20px;
+        }
+        .total-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+        }
+        .payment-info {
+            margin-top: 30px;
+            padding: 15px;
+            background-color: #e8f4f8;
+            border-left: 4px solid #2196F3;
+        }
+        .footer {
+            margin-top: 50px;
+            padding-top: 20px;
+            border-top: 1px solid #ddd;
+            text-align: center;
+            font-size: 12px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>FACTURE N° <span th:text="${facture.id}">123</span></h1>
+        <p>Date: <span th:text="${#temporals.format(facture.dateCreation, 'dd/MM/yyyy')}">01/01/2024</span></p>
+        <p th:if="${facture.dateEcheance}">Échéance: <span th:text="${#temporals.format(facture.dateEcheance, 'dd/MM/yyyy')}">31/01/2024</span></p>
+    </div>
+
+    <div class="info-section">
+        <div class="info-box">
+            <h3>ÉMETTEUR</h3>
+            <p><strong>Votre Entreprise</strong></p>
+            <p>123 Rue de l'Entreprise</p>
+            <p>75000 Paris, France</p>
+            <p>Tél: 01 23 45 67 89</p>
+            <p>Email: contact@entreprise.com</p>
+            <p>SIRET: 123 456 789 00012</p>
+        </div>
+
+        <div class="info-box">
+            <h3>CLIENT</h3>
+            <p th:text="${facture.nomClient}">Client Name</p>
+            <p th:if="${facture.adresseClient}" th:text="${facture.adresseClient}">Adresse client</p>
+            <p th:if="${facture.telephoneClient}">Tél: <span th:text="${facture.telephoneClient}">01 23 45 67 89</span></p>
+            <p th:if="${facture.emailClient}">Email: <span th:text="${facture.emailClient}">client@email.com</span></p>
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Référence</th>
+                <th>Désignation</th>
+                <th>Quantité</th>
+                <th>Prix Unit. HT</th>
+                <th>TVA</th>
+                <th>Total HT</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="ligne : ${facture.lignes}">
+                <td th:text="${ligne.produit.reference}">REF001</td>
+                <td th:text="${ligne.produit.libelle}">Produit 1</td>
+                <td th:text="${ligne.quantite}">1</td>
+                <td th:text="${#numbers.formatDecimal(ligne.prixUnitaire, 1, 2) + ' €'}">100.00 €</td>
+                <td th:text="${ligne.tva + ' %'}">20 %</td>
+                <td th:text="${#numbers.formatDecimal(ligne.montantLigne, 1, 2) + ' €'}">120.00 €</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="total-section">
+        <div class="total-row">
+            <span class="total-label">Total HT:</span>
+            <span th:text="${#numbers.formatDecimal(facture.montantHt, 1, 2) + ' €'}">1000.00 €</span>
+        </div>
+        <div class="total-row">
+            <span class="total-label">TVA:</span>
+            <span th:text="${#numbers.formatDecimal(facture.montantTva, 1, 2) + ' €'}">200.00 €</span>
+        </div>
+        <div class="total-row">
+            <span class="total-label">Total TTC:</span>
+            <span class="total-value" th:text="${#numbers.formatDecimal(facture.montantTotal, 1, 2) + ' €'}">1200.00 €</span>
+        </div>
+    </div>
+
+    <div class="payment-info">
+        <h4>Informations de paiement</h4>
+        <p><strong>Conditions de paiement:</strong> 30 jours net</p>
+        <p><strong>Mode de règlement:</strong> Virement bancaire</p>
+        <p><strong>IBAN:</strong> FR76 1234 5678 9012 3456 7890 123</p>
+        <p><strong>BIC:</strong> BNPAFRPP</p>
+    </div>
+
+    <div class="footer">
+        <p>Conformément à l'article L.441-6 du Code de commerce, tout retard de paiement donnera lieu à une pénalité égale à 3 fois le taux d'intérêt légal.</p>
+        <p>TVA non applicable, art. 293 B du CGI</p>
+    </div>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Produits</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4><i class="bi bi-box"></i> Produits</h4>
+            <a th:href="@{/produits/new}" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i> Nouveau produit
+            </a>
+        </div>
+
+        <div class="table-container">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Code</th>
+                            <th>Libellé</th>
+                            <th class="text-end">Prix</th>
+                            <th>Unité</th>
+                            <th class="text-center">Seuils</th>
+                            <th class="text-center">Options</th>
+                            <th class="text-center">Méthode</th>
+                            <th class="text-center">Statut</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="produit : ${produits}">
+                            <td>
+                                <code th:text="${produit.code}"></code>
+                            </td>
+                            <td th:text="${produit.libelle}"></td>
+                            <td class="text-end">
+                                <span th:text="${#numbers.formatDecimal(produit.prix, 0, 'COMMA', 2, 'POINT') + ' Ar'}"></span>
+                            </td>
+                            <td th:text="${produit.unite?.libelle}"></td>
+                            <td class="text-center">
+                                <small class="d-block">
+                                    <i class="bi bi-exclamation-triangle text-warning me-1"></i>
+                                    <span th:text="${produit.seuilAlerte != null ? produit.seuilAlerte : '-'}"></span>
+                                </small>
+                                <small class="d-block">
+                                    <i class="bi bi-exclamation-octagon text-danger me-1"></i>
+                                    <span th:text="${produit.seuilCritique != null ? produit.seuilCritique : '-'}"></span>
+                                </small>
+                            </td>
+                            <td class="text-center">
+                                <span th:if="${produit.gestionLot}" class="badge bg-info me-1" title="Gestion par lot">
+                                    <i class="bi bi-boxes"></i> Lot
+                                </span>
+                                <span th:if="${produit.gestionDlc}" class="badge bg-warning text-dark" title="Gestion DLC">
+                                    <i class="bi bi-calendar-event"></i> DLC
+                                </span>
+                                <span th:if="${!produit.gestionLot && !produit.gestionDlc}" class="text-muted">-</span>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-secondary" th:text="${produit.methodeSortie}"></span>
+                            </td>
+                            <td class="text-center">
+                                <span th:if="${produit.estActif}" class="badge bg-success">Actif</span>
+                                <span th:unless="${produit.estActif}" class="badge bg-secondary">Inactif</span>
+                            </td>
+                            <td class="text-center">
+                                <div class="btn-group btn-group-sm">
+                                    <a th:href="@{/produits/view/{id}(id=${produit.id})}" class="btn btn-outline-info" title="Voir">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a th:href="@{/produits/edit/{id}(id=${produit.id})}" class="btn btn-outline-warning" title="Modifier">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <a th:href="@{/produits/delete/{id}(id=${produit.id})}" 
+                                       class="btn btn-outline-danger"
+                                       title="Supprimer"
+                                       onclick="return confirm('Êtes-vous sûr de vouloir supprimer ce produit ?')">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(produits)}">
+                            <td colspan="9" class="text-center text-muted py-4">
+                                <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+                                <p class="mb-0">Aucun produit trouvé</p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

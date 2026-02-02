@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Nouvelle Reservation</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <!-- En-tete -->
+        <div class="page-header mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb mb-1">
+                            <li class="breadcrumb-item"><a th:href="@{/dashboard}">Accueil</a></li>
+                            <li class="breadcrumb-item"><a th:href="@{/reservations}">Reservations</a></li>
+                            <li class="breadcrumb-item active">Nouvelle</li>
+                        </ol>
+                    </nav>
+                    <h4 class="page-title mb-0">Nouvelle Reservation</h4>
+                </div>
+                <div class="col-md-6 text-end">
+                    <a th:href="@{/reservations}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i> Retour
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header bg-info text-white py-3">
+                        <h6 class="mb-0">
+                            <i class="bi bi-bookmark me-2"></i>Creer une reservation de stock
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/reservations/save}" method="post">
+                            <div class="row g-3">
+                                <!-- Stock -->
+                                <div class="col-md-12">
+                                    <label for="stockId" class="form-label">Stock <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="stockId" name="stockId" required onchange="updateStockInfo()">
+                                        <option value="">Selectionner un stock</option>
+                                        <option th:each="s : ${stocks}" th:value="${s.id}" 
+                                                th:selected="${selectedStockId != null and s.id == selectedStockId}"
+                                                th:text="|${s.codeLot} - ${s.produitLibelle} (Dispo: ${s.quantiteDisponible})|"
+                                                th:data-disponible="${s.quantiteDisponible}"></option>
+                                    </select>
+                                </div>
+
+                                <!-- Quantite -->
+                                <div class="col-md-6">
+                                    <label for="quantite" class="form-label">Quantite a reserver <span class="text-danger">*</span></label>
+                                    <input type="number" class="form-control" id="quantite" name="quantite" required min="0.01" step="0.01">
+                                    <small id="quantiteDispoInfo" class="text-muted"></small>
+                                </div>
+
+                                <!-- facture proforma (à lier avec la reservatioin) -->
+                                <div class="col-md-6">
+                                    <label for="factureProformaId" class="form-label">Facture proforma liee</label>
+                                    <select class="form-select" id="factureProformaId" name="factureProformaId">
+                                        <option value="">Aucune</option>
+                                        <option th:each="f : ${facturesProforma}" th:value="${f.id}" th:text="|#${f.id} - ${f.client?.nom ?: f.nomClient ?: 'Client inconnu'} - ${#temporals.format(f.dateCreation, 'dd/MM/yyyy')}|"></option>
+                                    </select>
+                                </div>
+
+
+                                <!-- Date expiration -->
+                                <div class="col-md-6">
+                                    <label for="dateExpiration" class="form-label">Date d'expiration</label>
+                                    <input type="date" class="form-control" id="dateExpiration" name="dateExpiration">
+                                    <small class="text-muted">Laisser vide pour une reservation sans limite</small>
+                                </div>
+
+                                <!-- Motif -->
+                                <div class="col-12">
+                                    <label for="motif" class="form-label">Motif de reservation</label>
+                                    <textarea class="form-control" id="motif" name="motif" rows="3" 
+                                              placeholder="Raison de la reservation (ex: commande client, preparation...)"></textarea>
+                                </div>
+                            </div>
+
+                            <hr class="my-4">
+
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-info">
+                                    <i class="bi bi-check-lg me-1"></i> Creer la reservation
+                                </button>
+                                <a th:href="@{/reservations}" class="btn btn-outline-secondary">Annuler</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panneau lateral -->
+            <div class="col-lg-4">
+                <div class="card mb-3">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Informations</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info mb-0">
+                            <h6 class="alert-heading">Reservation de stock</h6>
+                            <hr>
+                            <p class="mb-2">Une reservation bloque une quantite de stock pour une utilisation future.</p>
+                            <p class="mb-2">La quantite reservee n'est plus disponible pour d'autres operations.</p>
+                            <p class="mb-0"><strong>Cycle de vie :</strong> Active &rarr; Consommee ou Liberee/Annulee</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" id="stockPreview" style="display: none;">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Stock selectionne</h6>
+                    </div>
+                    <div class="card-body" id="stockInfoPanel">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <th:block layout:fragment="scripts">
+    <script>
+        function updateStockInfo() {
+            const select = document.getElementById('stockId');
+            const selected = select.options[select.selectedIndex];
+            const disponible = selected.dataset.disponible;
+            const preview = document.getElementById('stockPreview');
+            const panel = document.getElementById('stockInfoPanel');
+            
+            if (disponible) {
+                document.getElementById('quantiteDispoInfo').textContent = 'Quantite disponible: ' + disponible;
+                document.getElementById('quantiteReservee').max = disponible;
+                preview.style.display = 'block';
+                panel.innerHTML = `
+                    <table class="table table-sm table-borderless mb-0">
+                        <tr>
+                            <th class="text-muted">Quantite disponible</th>
+                            <td class="fw-bold text-success">${disponible}</td>
+                        </tr>
+                    </table>
+                `;
+            } else {
+                document.getElementById('quantiteDispoInfo').textContent = '';
+                preview.style.display = 'none';
+            }
+        }
+    </script>
+    </th:block>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Export Audit - Traçabilité</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <!-- En-tête -->
+        <div class="page-header mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h4 class="page-title mb-0">
+                        <i class="bi bi-file-earmark-spreadsheet me-2"></i>Export Audit & Traçabilité
+                    </h4>
+                    <p class="text-muted mb-0">Exportez vos données de stock pour l'audit et la traçabilité</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Export Mouvements -->
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header bg-primary text-white">
+                        <h6 class="mb-0"><i class="bi bi-arrow-left-right me-2"></i>Mouvements de Stock</h6>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted">Export des entrées, sorties, ajustements avec traçabilité complète (utilisateur, date/heure, motif).</p>
+                        <form th:action="@{/export/mouvements}" method="get" class="mb-3">
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <label class="form-label small">Date début</label>
+                                    <input type="date" name="startDate" class="form-control form-control-sm" 
+                                           th:value="${monthAgo}">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small">Date fin</label>
+                                    <input type="date" name="endDate" class="form-control form-control-sm" 
+                                           th:value="${today}">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="bi bi-download me-1"></i> Exporter Mouvements (CSV)
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Export Audit Complet -->
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header bg-danger text-white">
+                        <h6 class="mb-0"><i class="bi bi-shield-check me-2"></i>Audit Complet</h6>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted">Export détaillé pour audit avec toutes les informations (ID, codes, valorisation, utilisateurs).</p>
+                        <form th:action="@{/export/audit}" method="get" class="mb-3">
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <label class="form-label small">Date début</label>
+                                    <input type="date" name="startDate" class="form-control form-control-sm" 
+                                           th:value="${monthAgo}">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small">Date fin</label>
+                                    <input type="date" name="endDate" class="form-control form-control-sm" 
+                                           th:value="${today}">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-danger w-100">
+                                <i class="bi bi-download me-1"></i> Exporter Audit Complet (CSV)
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Export Réservations -->
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-header bg-info text-white">
+                        <h6 class="mb-0"><i class="bi bi-bookmark-check me-2"></i>Réservations</h6>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted">Export des réservations de stock (actives, libérées, consommées, annulées).</p>
+                        <a th:href="@{/export/reservations}" class="btn btn-info w-100">
+                            <i class="bi bi-download me-1"></i> Exporter Réservations (CSV)
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Export Transferts -->
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-header bg-warning text-dark">
+                        <h6 class="mb-0"><i class="bi bi-box-arrow-right me-2"></i>Transferts</h6>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted">Export des transferts entre emplacements et dépôts.</p>
+                        <a th:href="@{/export/transferts}" class="btn btn-warning w-100">
+                            <i class="bi bi-download me-1"></i> Exporter Transferts (CSV)
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Export Lots -->
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-header bg-success text-white">
+                        <h6 class="mb-0"><i class="bi bi-box-seam me-2"></i>Lots</h6>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted">Export des lots avec DLC/DLUO, statut de blocage et traçabilité.</p>
+                        <a th:href="@{/export/lots}" class="btn btn-success w-100">
+                            <i class="bi bi-download me-1"></i> Exporter Lots (CSV)
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Informations -->
+        <div class="card mt-4">
+            <div class="card-body">
+                <h6><i class="bi bi-info-circle me-2"></i>Informations sur les exports</h6>
+                <ul class="mb-0 text-muted">
+                    <li>Les fichiers sont exportés au format CSV, compatible Excel et autres tableurs</li>
+                    <li>Le séparateur utilisé est le point-virgule (;) pour compatibilité française</li>
+                    <li>L'encodage UTF-8 avec BOM est utilisé pour les caractères accentués</li>
+                    <li>Les exports incluent toutes les données de traçabilité : utilisateur, date, heure, motif</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

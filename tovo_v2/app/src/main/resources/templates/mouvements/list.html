@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Mouvements de Stock</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <!-- En-tete -->
+        <div class="page-header mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <h4 class="page-title mb-0">Mouvements de Stock</h4>
+                    <p class="text-muted mb-0">Historique de tous les mouvements</p>
+                </div>
+                <div class="col-md-6 text-end">
+                    <div class="btn-group">
+                        <a th:href="@{/mouvements/new/entree}" class="btn btn-success">
+                            <i class="bi bi-box-arrow-in-down me-1"></i> Entree
+                        </a>
+                        <a th:href="@{/mouvements/new/sortie}" class="btn btn-warning">
+                            <i class="bi bi-box-arrow-up me-1"></i> Sortie
+                        </a>
+                        <a th:href="@{/mouvements/new/sortie-auto}" class="btn btn-outline-warning">
+                            <i class="bi bi-lightning me-1"></i> Sortie Auto
+                        </a>
+                        <a th:href="@{/mouvements/new/ajustement}" class="btn btn-info">
+                            <i class="bi bi-sliders me-1"></i> Ajustement
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filtres -->
+        <div class="card filter-card mb-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0">
+                    <i class="bi bi-funnel me-2"></i>Filtres
+                </h6>
+            </div>
+            <div class="card-body">
+                <form th:action="@{/mouvements}" method="get" class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Date debut</label>
+                        <input type="date" name="dateDebut" class="form-control" th:value="${dateDebut}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Date fin</label>
+                        <input type="date" name="dateFin" class="form-control" th:value="${dateFin}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Type</label>
+                        <select name="typeId" class="form-select">
+                            <option value="">Tous les types</option>
+                            <option th:each="t : ${types}" th:value="${t.id}" th:text="${t.libelle}"
+                                    th:selected="${typeId == t.id}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Produit</label>
+                        <select name="produitId" class="form-select">
+                            <option value="">Tous les produits</option>
+                            <option th:each="p : ${produits}" th:value="${p.id}" th:text="${p.libelle}"
+                                    th:selected="${produitId == p.id}"></option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-search me-1"></i> Filtrer
+                        </button>
+                        <a th:href="@{/mouvements}" class="btn btn-outline-secondary ms-2">
+                            <i class="bi bi-x-lg me-1"></i> Reinitialiser
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Tableau des mouvements -->
+        <div class="card">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0">Liste des mouvements</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Reference</th>
+                                <th>Date</th>
+                                <th>Produit</th>
+                                <th>Type</th>
+                                <th class="text-center">Quantite</th>
+                                <th>Emplacement</th>
+                                <th>Utilisateur</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="mvt : ${mouvements}">
+                                <td>
+                                    <span class="fw-medium" th:text="${mvt.reference}">-</span>
+                                    <small class="d-block text-muted" th:if="${mvt.documentReference}" th:text="${mvt.documentReference}"></small>
+                                </td>
+                                <td>
+                                    <span th:text="${mvt.dateCreation != null} ? ${#temporals.format(mvt.dateCreation, 'dd/MM/yyyy')} : '-'">-</span>
+                                    <small class="d-block text-muted" th:if="${mvt.dateHeureCreation}" th:text="${#temporals.format(mvt.dateHeureCreation, 'HH:mm')}"></small>
+                                </td>
+                                <td>
+                                    <span th:text="${mvt.produitLibelle}">-</span>
+                                    <small class="d-block text-muted" th:text="${mvt.stockCodeLot}"></small>
+                                </td>
+                                <td>
+                                    <span class="badge" 
+                                          th:classappend="${mvt.typeLibelle == 'ENTREE'} ? 'bg-success' : (${mvt.typeLibelle == 'SORTIE'} ? 'bg-danger' : (${mvt.typeLibelle == 'TRANSFERT'} ? 'bg-info' : 'bg-secondary'))"
+                                          th:text="${mvt.typeLibelle}">-</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="fw-bold" 
+                                          th:classappend="${mvt.typeLibelle == 'ENTREE'} ? 'text-success' : (${mvt.typeLibelle == 'SORTIE'} ? 'text-danger' : '')"
+                                          th:text="${mvt.quantite}">0</span>
+                                </td>
+                                <td>
+                                    <div th:if="${mvt.emplacementSourceId != null}">
+                                        <small class="text-muted">De:</small>
+                                        <span th:text="${mvt.emplacementSourceCode}">-</span>
+                                    </div>
+                                    <div th:if="${mvt.emplacementDestinationId != null}">
+                                        <small class="text-muted">Vers:</small>
+                                        <span th:text="${mvt.emplacementDestinationCode}">-</span>
+                                    </div>
+                                    <span th:if="${mvt.emplacementSourceId == null and mvt.emplacementDestinationId == null}" class="text-muted">-</span>
+                                </td>
+                                <td th:text="${mvt.utilisateurNom}">-</td>
+                                <td class="text-end">
+                                    <a th:href="@{/mouvements/view/{id}(id=${mvt.id})}" class="btn btn-outline-primary btn-sm" title="Voir">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(mouvements)}">
+                                <td colspan="8" class="text-center py-5">
+                                    <div class="empty-state">
+                                        <i class="bi bi-inbox display-4 text-muted"></i>
+                                        <p class="text-muted mt-2 mb-0">Aucun mouvement trouve</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Commandes Clients</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="container-fluid mt-4">
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2>📦 Commandes Clients</h2>
+                        <a href="/devis" class="btn btn-outline-primary">
+                            <i class="fas fa-plus"></i> Créer depuis devis
+                        </a>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h5>Liste des Commandes</h5>
+                            <form class="row g-2 mt-2" method="get" th:action="@{/commandes-client}">
+                                <div class="col-auto">
+                                    <input type="text" name="client" class="form-control" placeholder="Client" th:value="${filterClient}">
+                                </div>
+                                <div class="col-auto">
+                                    <select name="statut" class="form-select">
+                                        <option th:value="''" th:selected="${filterStatut == null}">Tous</option>
+                                        <option th:value="0" th:selected="${filterStatut != null and filterStatut == 0}">Brouillon</option>
+                                        <option th:value="1" th:selected="${filterStatut != null and filterStatut == 1}">Confirmée</option>
+                                        <option th:value="2" th:selected="${filterStatut != null and filterStatut == 2}">Livrée</option>
+                                        <option th:value="3" th:selected="${filterStatut != null and filterStatut == 3}">Annulée</option>
+                                    </select>
+                                </div>
+                                <div class="col-auto">
+                                    <input type="date" name="dateFrom" class="form-control" th:value="${filterDateFrom}">
+                                </div>
+                                <div class="col-auto">
+                                    <input type="date" name="dateTo" class="form-control" th:value="${filterDateTo}">
+                                </div>
+                                <div class="col-auto">
+                                    <select name="size" class="form-select">
+                                        <option th:value="10" th:selected="${pageSize == 10}">10</option>
+                                        <option th:value="25" th:selected="${pageSize == 25}">25</option>
+                                        <option th:value="50" th:selected="${pageSize == 50}">50</option>
+                                    </select>
+                                </div>
+                                <div class="col-auto">
+                                    <button class="btn btn-primary">Filtrer</button>
+                                    <a th:href="@{/commandes-client}" class="btn btn-link">Réinitialiser</a>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>N° Commande</th>
+                                            <th>Date</th>
+                                            <th>Devis</th>
+                                            <th>Client</th>
+                                            <th>Statut</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="commande : ${commandes}">
+                                            <td th:text="${commande.id}"></td>
+                                            <td th:text="${#temporals.format(commande.dateCreation, 'dd/MM/yyyy')}"></td>
+                                            <td>
+                                                <a th:href="@{/devis/{id}(id=${commande.factureProforma.id})}"
+                                                   th:text="${commande.factureProforma.id}"></a>
+                                            </td>
+                                            <td th:text="${commande.factureProforma.nomClient}"></td>
+                                            <td>
+                                                <span class="badge"
+                                                      th:classappend="${commande.statut == 0 ? 'bg-warning' :
+                                                                     commande.statut == 1 ? 'bg-info' :
+                                                                     commande.statut == 2 ? 'bg-success' : 'bg-secondary'}"
+                                                      th:text="${commande.statutLibelle}">
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <div class="btn-group" role="group">
+                                                    <a th:href="@{/commandes-client/{id}(id=${commande.id})}"
+                                                       class="btn btn-sm btn-outline-primary">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                    <form th:if="${commande.statut == 0}" th:action="@{/commandes-client/{id}/confirmer(id=${commande.id})}" method="post" class="d-inline">
+                                                        <button type="submit" class="btn btn-sm btn-outline-success">
+                                                            <i class="fas fa-check"></i> Confirmer
+                                                        </button>
+                                                    </form>
+                                                    <form th:if="${commande.statut == 1}" th:action="@{/livraison/commande/{id}/preparer(id=${commande.id})}" method="get" class="d-inline">
+                                                        <button type="submit" class="btn btn-sm btn-outline-warning">
+                                                            <i class="fas fa-truck"></i> Livrer
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="mt-3 d-flex justify-content-between align-items-center">
+                                <div>
+                                    <small class="text-muted">Page <span th:text="${currentPage + 1}"></span> / <span th:text="${totalPages == 0 ? 1 : totalPages}"></span></small>
+                                </div>
+                                <nav>
+                                    <ul class="pagination mb-0">
+                                        <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                                            <a class="page-link" th:href="@{/commandes-client(page=${currentPage - 1}, size=${pageSize}, client=${filterClient}, statut=${filterStatut}, dateFrom=${filterDateFrom}, dateTo=${filterDateTo})}">Préc</a>
+                                        </li>
+                                        <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages > 0 ? totalPages -1 : 0)}" th:classappend="${i == currentPage} ? 'active'">
+                                            <a class="page-link" th:href="@{/commandes-client(page=${i}, size=${pageSize}, client=${filterClient}, statut=${filterStatut}, dateFrom=${filterDateFrom}, dateTo=${filterDateTo})}" th:text="${i + 1}"></a>
+                                        </li>
+                                        <li class="page-item" th:classappend="${currentPage >= totalPages - 1} ? 'disabled'">
+                                            <a class="page-link" th:href="@{/commandes-client(page=${currentPage + 1}, size=${pageSize}, client=${filterClient}, statut=${filterStatut}, dateFrom=${filterDateFrom}, dateTo=${filterDateTo})}">Suiv</a>
+                                        </li>
+                                    </ul>
+                                </nav>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

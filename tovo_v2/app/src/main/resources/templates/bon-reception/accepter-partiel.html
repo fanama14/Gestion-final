@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Accepter la Réception Partielle</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="fas fa-check-circle text-success me-2"></i>
+            Accepter Réception #[[${bonReception.id}]]
+        </h2>
+        <a th:href="@{/bon-reception/view/{id}(id=${bonReception.id})}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left me-1"></i> Retour
+        </a>
+    </div>
+
+    <!-- Explication -->
+    <div class="alert alert-info mb-4">
+        <h5><i class="fas fa-info-circle me-2"></i>Acceptation malgré les écarts</h5>
+        <p class="mb-0">
+            Vous choisissez d'accepter cette réception malgré les écarts détectés. Cette action 
+            validera le bon de réception et créera les stocks correspondants aux quantités 
+            <strong>réellement reçues</strong>. Vous devez choisir comment gérer le prix.
+        </p>
+    </div>
+
+    <!-- Récapitulatif des écarts -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-warning text-dark">
+            <h5 class="mb-0"><i class="fas fa-balance-scale me-2"></i>Récapitulatif des Écarts</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover" id="ecarts-table">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Article</th>
+                            <th class="text-center">Qté Commandée</th>
+                            <th class="text-center">Qté Reçue</th>
+                            <th class="text-center">Écart</th>
+                            <th class="text-end">Prix Unit.</th>
+                            <th class="text-end">Valeur Commandée</th>
+                            <th class="text-end">Valeur Reçue</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="ecart : ${ecarts}">
+                            <td th:text="${ecart.articleLibelle}">Article</td>
+                            <td class="text-center" th:text="${ecart.quantiteCommandee}">100</td>
+                            <td class="text-center" th:text="${ecart.quantiteRecue}">80</td>
+                            <td class="text-center">
+                                <span th:classappend="${ecart.ecart > 0 ? 'badge bg-warning text-dark' : 'badge bg-danger'}"
+                                      th:text="${ecart.ecart}">-20</span>
+                            </td>
+                            <td class="text-end" th:text="${#numbers.formatDecimal(ecart.prixUnitaire, 0, 'DEFAULT', 0, 'DEFAULT')} + ' Ar'">1000 Ar</td>
+                            <td class="text-end valeur-commandee" 
+                                th:text="${#numbers.formatDecimal(ecart.quantiteCommandee * ecart.prixUnitaire, 0, 'DEFAULT', 0, 'DEFAULT')} + ' Ar'"
+                                th:data-value="${ecart.quantiteCommandee * ecart.prixUnitaire}">100000 Ar</td>
+                            <td class="text-end valeur-recue"
+                                th:text="${#numbers.formatDecimal(ecart.quantiteRecue * ecart.prixUnitaire, 0, 'DEFAULT', 0, 'DEFAULT')} + ' Ar'"
+                                th:data-value="${ecart.quantiteRecue * ecart.prixUnitaire}">80000 Ar</td>
+                        </tr>
+                    </tbody>
+                    <tfoot class="table-secondary fw-bold">
+                        <tr>
+                            <td colspan="5" class="text-end">Total:</td>
+                            <td class="text-end" id="total-commande"></td>
+                            <td class="text-end" id="total-recu"></td>
+                        </tr>
+                        <tr class="table-info">
+                            <td colspan="5" class="text-end">Différence:</td>
+                            <td colspan="2" class="text-center" id="difference"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Formulaire de choix -->
+    <div class="card shadow-sm mb-4 border-success">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0"><i class="fas fa-hand-pointer me-2"></i>Choix de Gestion du Prix</h5>
+        </div>
+        <div class="card-body">
+            <form th:action="@{/bon-reception/accepter-partiel/{id}(id=${bonReception.id})}" method="post" id="accepterForm">
+                <!-- Champ caché pour le nouveau montant -->
+                <input type="hidden" name="nouveauMontant" id="nouveauMontantInput" value="">
+                
+                <div class="mb-4">
+                    <label class="form-label fw-bold">Comment souhaitez-vous gérer le prix?</label>
+                    
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="adapterPrix" 
+                                       id="adapterPrix-true" value="true" checked>
+                                <label class="form-check-label" for="adapterPrix-true">
+                                    <strong class="text-success"><i class="fas fa-calculator me-1"></i>Adapter le prix (saisie manuelle)</strong>
+                                </label>
+                                <p class="text-muted small mb-2 ms-4">
+                                    Vous pouvez saisir manuellement le nouveau montant négocié avec le fournisseur.
+                                    <br><strong>Montant suggéré (quantités reçues): <span id="montant-adapte" class="text-success"></span></strong>
+                                </p>
+                                <div class="ms-4" id="montantSaisiDisplay" style="display: none;">
+                                    <div class="alert alert-success py-2">
+                                        <i class="fas fa-check-circle me-1"></i>
+                                        Montant saisi: <strong id="montantSaisiValue"></strong>
+                                        <button type="button" class="btn btn-sm btn-link" id="modifierMontant">Modifier</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="adapterPrix" 
+                                       id="adapterPrix-false" value="false">
+                                <label class="form-check-label" for="adapterPrix-false">
+                                    <strong class="text-warning"><i class="fas fa-file-invoice-dollar me-1"></i>Garder le prix initial (commandé)</strong>
+                                </label>
+                                <p class="text-muted small mb-0 ms-4">
+                                    Le montant reste celui de la commande initiale, même si les quantités sont différentes.
+                                    Utile si un accord a été trouvé avec le fournisseur.
+                                    <br><strong>Montant conservé: <span id="montant-initial" class="text-info"></span></strong>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="commentaire" class="form-label fw-bold">Commentaire (optionnel)</label>
+                    <textarea class="form-control" id="commentaire" name="commentaire" rows="3" 
+                              placeholder="Précisez les raisons de votre choix si nécessaire..."></textarea>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a th:href="@{/bon-reception/view/{id}(id=${bonReception.id})}" class="btn btn-secondary">
+                        <i class="fas fa-times me-1"></i> Annuler
+                    </a>
+                    <button type="submit" class="btn btn-success" id="btnConfirmer">
+                        <i class="fas fa-check me-1"></i> Confirmer l'Acceptation
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Info importante -->
+    <div class="alert alert-secondary">
+        <h6><i class="fas fa-lightbulb me-2"></i>Bon à savoir</h6>
+        <ul class="mb-0">
+            <li>Cette action validera la réception et créera les stocks pour les quantités reçues.</li>
+            <li>Les lots seront créés automatiquement.</li>
+            <li>Un mouvement d'entrée sera enregistré.</li>
+            <li>Le statut passera à "Validé" et l'historique sera mis à jour.</li>
+        </ul>
+    </div>
+
+    <!-- Modal de saisie du montant -->
+    <div class="modal fade" id="montantModal" tabindex="-1" aria-labelledby="montantModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title" id="montantModalLabel">
+                        <i class="fas fa-dollar-sign me-2"></i>Saisir le Nouveau Montant
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-1"></i>
+                        <strong>Montant suggéré (basé sur quantités reçues):</strong>
+                        <div class="h4 mb-0 mt-2" id="montantSuggere"></div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="montantInput" class="form-label fw-bold">
+                            Montant négocié avec le fournisseur (Ar) <span class="text-danger">*</span>
+                        </label>
+                        <input type="number" class="form-control form-control-lg" id="montantInput" 
+                               placeholder="Ex: 150000" step="0.01" min="0" required>
+                        <div class="form-text">Vous pouvez modifier le montant suggéré selon votre accord avec le fournisseur.</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i> Annuler
+                    </button>
+                    <button type="button" class="btn btn-success" id="btnConfirmerMontant">
+                        <i class="fas fa-check me-1"></i> Confirmer le Montant
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block layout:fragment="scripts">
+    <script th:inline="javascript">
+        document.addEventListener('DOMContentLoaded', function() {
+            // Calculer les totaux
+            let totalCommande = 0;
+            let totalRecu = 0;
+            
+            document.querySelectorAll('.valeur-commandee').forEach(function(el) {
+                totalCommande += parseFloat(el.dataset.value) || 0;
+            });
+            
+            document.querySelectorAll('.valeur-recue').forEach(function(el) {
+                totalRecu += parseFloat(el.dataset.value) || 0;
+            });
+            
+            document.getElementById('total-commande').textContent = totalCommande.toLocaleString('fr-FR') + ' Ar';
+            document.getElementById('total-recu').textContent = totalRecu.toLocaleString('fr-FR') + ' Ar';
+            
+            const difference = totalRecu - totalCommande;
+            const differenceEl = document.getElementById('difference');
+            differenceEl.textContent = (difference >= 0 ? '+' : '') + difference.toLocaleString('fr-FR') + ' Ar';
+            differenceEl.classList.add(difference >= 0 ? 'text-success' : 'text-danger');
+            
+            // Afficher les montants dans les options
+            document.getElementById('montant-adapte').textContent = totalRecu.toLocaleString('fr-FR') + ' Ar';
+            document.getElementById('montant-initial').textContent = totalCommande.toLocaleString('fr-FR') + ' Ar';
+            
+            // Variables pour la gestion du modal
+            const montantModal = new bootstrap.Modal(document.getElementById('montantModal'));
+            const montantInput = document.getElementById('montantInput');
+            const nouveauMontantInput = document.getElementById('nouveauMontantInput');
+            const montantSuggere = document.getElementById('montantSuggere');
+            const montantSaisiDisplay = document.getElementById('montantSaisiDisplay');
+            const montantSaisiValue = document.getElementById('montantSaisiValue');
+            const btnConfirmerMontant = document.getElementById('btnConfirmerMontant');
+            const btnConfirmer = document.getElementById('btnConfirmer');
+            const adapterPrixTrue = document.getElementById('adapterPrix-true');
+            const adapterPrixFalse = document.getElementById('adapterPrix-false');
+            const accepterForm = document.getElementById('accepterForm');
+            
+            // Pré-remplir le montant suggéré (basé sur quantités reçues)
+            montantSuggere.textContent = totalRecu.toLocaleString('fr-FR') + ' Ar';
+            montantInput.value = totalRecu;
+            
+            // Fonction pour ouvrir le modal
+            function ouvrirModalMontant() {
+                montantInput.value = totalRecu; // Réinitialiser avec la valeur suggérée
+                montantModal.show();
+                setTimeout(() => montantInput.focus(), 300);
+            }
+            
+            // Quand on sélectionne "Adapter le prix", vérifier si un montant a déjà été saisi
+            adapterPrixTrue.addEventListener('change', function() {
+                if (this.checked && !nouveauMontantInput.value) {
+                    // Si pas de montant saisi, ouvrir le modal
+                    ouvrirModalMontant();
+                }
+            });
+            
+            // Bouton "Modifier" dans l'affichage du montant saisi
+            document.getElementById('modifierMontant').addEventListener('click', function(e) {
+                e.preventDefault();
+                ouvrirModalMontant();
+            });
+            
+            // Confirmation du montant dans le modal
+            btnConfirmerMontant.addEventListener('click', function() {
+                const montantSaisi = parseFloat(montantInput.value);
+                
+                if (!montantSaisi || montantSaisi <= 0) {
+                    alert('Veuillez saisir un montant valide');
+                    return;
+                }
+                
+                // Enregistrer le montant
+                nouveauMontantInput.value = montantSaisi;
+                
+                // Afficher le montant saisi
+                montantSaisiValue.textContent = montantSaisi.toLocaleString('fr-FR') + ' Ar';
+                montantSaisiDisplay.style.display = 'block';
+                
+                // Fermer le modal
+                montantModal.hide();
+            });
+            
+            // Validation avant soumission du formulaire
+            accepterForm.addEventListener('submit', function(e) {
+                if (adapterPrixTrue.checked && !nouveauMontantInput.value) {
+                    e.preventDefault();
+                    alert('Veuillez saisir le nouveau montant en cliquant sur "Adapter le prix"');
+                    ouvrirModalMontant();
+                    return false;
+                }
+            });
+            
+            // Si on change pour "Garder le prix initial", cacher l'affichage du montant saisi
+            adapterPrixFalse.addEventListener('change', function() {
+                if (this.checked) {
+                    montantSaisiDisplay.style.display = 'none';
+                }
+            });
+        });
+    </script>
+</th:block>
+</body>
+</html>

@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+
+<head>
+    <title>Dashboard Finance - KPI</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+<div layout:fragment="content">
+    <div class="container-fluid">
+        <!-- En-tête -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-calculator me-2"></i>Dashboard Finance / KPI
+            </h1>
+            <div class="d-flex">
+                <a href="/kpi" class="btn btn-outline-secondary me-2">
+                    <i class="fas fa-arrow-left"></i> Retour
+                </a>
+                <form class="d-flex" method="get">
+                    <select name="mois" class="form-select" onchange="this.form.submit()">
+                        <option value="6" th:selected="${periode == 6}">6 mois</option>
+                        <option value="12" th:selected="${periode == 12}">12 mois</option>
+                        <option value="24" th:selected="${periode == 24}">24 mois</option>
+                    </select>
+                </form>
+            </div>
+        </div>
+
+        <!-- KPIs Cards -->
+        <div class="row mb-4">
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-primary shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                    CA Total Période</div>
+                                    <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                    <span th:text="${#numbers.formatDecimal(totalCa, 0, 'COMMA', 0, 'POINT')}">0</span> Ar
+                                </div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-coins fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-success shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                    Valeur Stock Total</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                    <span th:text="${#numbers.formatDecimal(valeurStockTotale, 0, 'COMMA', 0, 'POINT')}">0</span> Ar
+                                </div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-warehouse fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-warning shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                    Litiges Factures</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                    <span th:text="${totalLitigesCount}">0</span>
+                                </div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-exclamation-triangle fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-danger shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">
+                                    Valeur Écarts Inventaire</div>
+                                    <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                    <span th:text="${#numbers.formatDecimal(ecartsTotalValeur, 0, 'COMMA', 0, 'POINT')}">0</span> Ar
+                                </div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-balance-scale fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Graphiques Ligne 1 -->
+        <div class="row">
+            <!-- Évolution CA -->
+            <div class="col-xl-8 col-lg-7">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-chart-area me-2"></i>Évolution du Chiffre d'Affaires
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="caChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Valeur Stock par Dépôt -->
+            <div class="col-xl-4 col-lg-5">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-chart-pie me-2"></i>Répartition Stock par Dépôt
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="stockChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Graphiques Ligne 2 -->
+        <div class="row">
+            <!-- Variation Marge -->
+            <div class="col-xl-6 col-lg-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-chart-line me-2"></i>Variation de la Marge Mensuelle
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="margeChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Litiges -->
+            <div class="col-xl-6 col-lg-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-file-invoice me-2"></i>Litiges Factures par Mois
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="litigesChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tables -->
+        <div class="row">
+            <!-- Détail Variation Marge -->
+            <div class="col-xl-6 col-lg-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-table me-2"></i>Détail Variation Marge
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive" style="max-height: 350px;">
+                            <table class="table table-bordered table-sm">
+                                <thead class="table-light sticky-top">
+                                    <tr>
+                                        <th>Période</th>
+                                        <th>Marge Brute</th>
+                                        <th>% Marge</th>
+                                        <th>Variation</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="v : ${variationMarge}">
+                                        <td th:text="${v.mois}">Mois</td>
+                                        <td th:text="${#numbers.formatDecimal(v.margeBrute, 0, 'COMMA', 2, 'POINT')} + ' Ar'">0 Ar</td>
+                                        <td th:text="${#numbers.formatDecimal(v.margePct, 0, 'COMMA', 1, 'POINT')} + '%'">0%</td>
+                                        <td>
+                                              <span th:if="${v.variationMargePct != null}"
+                                                  th:class="${v.variationMargePct.compareTo(T(java.math.BigDecimal).ZERO) >= 0 ? 'text-success' : 'text-danger'}"
+                                                  th:text="${(v.variationMargePct.compareTo(T(java.math.BigDecimal).ZERO) >= 0 ? '+' : '') + #numbers.formatDecimal(v.variationMargePct, 0, 'COMMA', 1, 'POINT')} + '%'">0%</span>
+                                            <span th:if="${v.variationMargePct == null}" class="text-muted">-</span>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(variationMarge)}">
+                                        <td colspan="4" class="text-center text-muted">Aucune donnée</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Détail Litiges -->
+            <div class="col-xl-6 col-lg-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-warning">
+                            <i class="fas fa-gavel me-2"></i>Détail Litiges Factures
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive" style="max-height: 350px;">
+                            <table class="table table-bordered table-sm">
+                                <thead class="table-light sticky-top">
+                                    <tr>
+                                        <th>Période</th>
+                                        <th>Nb Litiges</th>
+                                        <th>Montant Total</th>
+                                        <th>Taux Litige</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="l : ${litiges}">
+                                        <td th:text="${l.mois != null ? l.mois.format(T(java.time.format.DateTimeFormatter).ofPattern('MM/yyyy')) : ''}">Mois</td>
+                                        <td th:text="${l.facturesAvecLitige}">0</td>
+                                        <td th:text="${l.valeurEcarts != null ? #numbers.formatDecimal(l.valeurEcarts, 0, 'COMMA', 2, 'POINT') + ' Ar' : '0 Ar'}">0 Ar</td>
+                                        <td>
+                                            <span th:class="${l.tauxLitigePct != null && l.tauxLitigePct.compareTo(T(java.math.BigDecimal).valueOf(5L)) > 0 ? 'badge bg-danger' : (l.tauxLitigePct != null && l.tauxLitigePct.compareTo(T(java.math.BigDecimal).valueOf(2L)) > 0 ? 'badge bg-warning' : 'badge bg-success')}"
+                                                  th:text="${l.tauxLitigePct != null ? #numbers.formatDecimal(l.tauxLitigePct, 0, 'COMMA', 1, 'POINT') + '%' : '-'}">0%</span>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(litiges)}">
+                                        <td colspan="4" class="text-center text-muted">Aucun litige</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Écarts Inventaire -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-danger">
+                            <i class="fas fa-balance-scale-left me-2"></i>Impact Financier des Écarts d'Inventaire
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-bordered">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Campagne</th>
+                                        <th>Nb Écarts</th>
+                                        <th>Écart Positif (Surplus)</th>
+                                        <th>Écart Négatif (Manque)</th>
+                                        <th>Valeur Absolue</th>
+                                        <th>Taux Écart</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="e : ${ecartsInventaire}">
+                                        <td th:text="${e.campagne}">Campagne</td>
+                                        <td th:text="${e.nombreEcarts}">0</td>
+                                        <td class="text-success" th:text="${e.ecartTotalQuantite != null ? e.ecartTotalQuantite : '-'}">-</td>
+                                        <td class="text-danger">-</td>
+                                        <td class="fw-bold" th:text="${e.ecartTotalValeur != null ? #numbers.formatDecimal(e.ecartTotalValeur, 0, 'COMMA', 2, 'POINT') + ' Ar' : '-'}">0 Ar</td>
+                                        <td>
+                                            <span th:class="${e.tauxEcartPct != null && e.tauxEcartPct.compareTo(T(java.math.BigDecimal).valueOf(5L)) > 0 ? 'badge bg-danger' : (e.tauxEcartPct != null && e.tauxEcartPct.compareTo(T(java.math.BigDecimal).valueOf(2L)) > 0 ? 'badge bg-warning' : 'badge bg-success')}"
+                                                  th:text="${e.tauxEcartPct != null ? #numbers.formatDecimal(e.tauxEcartPct, 0, 'COMMA', 1, 'POINT') + '%' : '-'}">0%</span>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(ecartsInventaire)}">
+                                        <td colspan="6" class="text-center text-muted">Aucun écart d'inventaire</td>
+                                    </tr>
+                                    <!-- Ligne Total -->
+                                    <tr th:if="${!#lists.isEmpty(ecartsInventaire)}" class="table-secondary fw-bold">
+                                        <td>TOTAL</td>
+                                        <td th:text="${ecartsTotalNombre}">0</td>
+                                        <td class="text-success" th:text="${#numbers.formatDecimal(0, 0, 'COMMA', 2, 'POINT')} + ' Ar'">0 Ar</td>
+                                        <td class="text-danger" th:text="${#numbers.formatDecimal(0, 0, 'COMMA', 2, 'POINT')} + ' Ar'">0 Ar</td>
+                                        <td th:text="${#numbers.formatDecimal(ecartsTotalValeur, 0, 'COMMA', 2, 'POINT')} + ' Ar'">0 Ar</td>
+                                        <td>-</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Scripts Chart.js -->
+<th:block layout:fragment="scripts">
+<script th:inline="javascript">
+    const caLabels = /*[[${caLabels}]]*/ [];
+    const caValues = /*[[${caValues}]]*/ [];
+    const stockLabels = /*[[${stockLabels}]]*/ [];
+    const stockValues = /*[[${stockValues}]]*/ [];
+    const margeLabels = /*[[${margeLabels}]]*/ [];
+    const margeBruteValues = /*[[${margeBruteValues}]]*/ [];
+    const margePctValues = /*[[${margePctValues}]]*/ [];
+    const litigesLabels = /*[[${litigesLabels}]]*/ [];
+    const litigesCount = /*[[${litigesCount}]]*/ [];
+    const litigesMontant = /*[[${litigesMontant}]]*/ [];
+
+    // Debug pour les écarts d'inventaire
+    const ecartsDebug = /*[[${ecartsDebug}]]*/ [];
+
+    console.log('caLabels', caLabels);
+    console.log('caValues', caValues);
+    console.log('stockLabels', stockLabels);
+    console.log('stockValues', stockValues);
+    console.log('ecartsInventaire (raw)', /*[[${ecartsInventaire}]]*/ []);
+    console.log('ecartsDebug', ecartsDebug);
+
+    // Bouton de debug: toggle d'un panneau JSON contenant les écarts (affiché en bas à droite)
+    (function(){
+        try {
+            const debugBtn = document.createElement('button');
+            debugBtn.textContent = 'Toggle Ecarts Debug';
+            debugBtn.className = 'btn btn-sm btn-secondary';
+            debugBtn.style = 'position:fixed;bottom:10px;right:10px;z-index:9999;';
+            debugBtn.onclick = () => {
+                let pre = document.getElementById('ecartsDebugPre');
+                if (!pre) {
+                    pre = document.createElement('pre');
+                    pre.id = 'ecartsDebugPre';
+                    pre.style = 'position:fixed;bottom:50px;right:10px;max-height:300px;overflow:auto;z-index:9999;background:#fff;border:1px solid #ccc;padding:8px;';
+                    pre.textContent = JSON.stringify(ecartsDebug, null, 2);
+                    document.body.appendChild(pre);
+                } else {
+                    pre.style.display = pre.style.display === 'none' ? 'block' : 'none';
+                }
+            };
+            document.body.appendChild(debugBtn);
+        } catch (e) {
+            console.warn('ecarts debug init failed', e);
+        }
+    })();
+
+    // Graphique CA
+    new Chart(document.getElementById('caChart'), {
+        type: 'line',
+            data: {
+            labels: caLabels,
+            datasets: [{
+                label: 'Chiffre d\'Affaires (Ar)',
+                data: caValues,
+                borderColor: '#4e73df',
+                backgroundColor: 'rgba(78, 115, 223, 0.1)',
+                fill: true,
+                tension: 0.3
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { 
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        title: (items) => items[0].label,
+                        label: (context) => 'CA: ' + new Intl.NumberFormat('fr-FR').format(context.parsed.y) + ' Ar'
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    display: true,
+                    ticks: { 
+                        color: '#333',
+                        autoSkip: false,
+                        maxRotation: 45,
+                        minRotation: 45,
+                        font: { size: 11 }
+                    }
+                },
+                y: {
+                    beginAtZero: true,
+                    ticks: { callback: v => new Intl.NumberFormat('fr-FR').format(v) + ' Ar', color: '#333' }
+                }
+            }
+        }
+    });
+
+    // Graphique Stock
+    new Chart(document.getElementById('stockChart'), {
+        type: 'doughnut',
+        data: {
+            labels: stockLabels,
+            datasets: [{
+                data: stockValues,
+                backgroundColor: ['#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b', '#858796']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'right' } }
+        }
+    });
+
+    // Graphique Marge
+    new Chart(document.getElementById('margeChart'), {
+        type: 'bar',
+        data: {
+            labels: margeLabels,
+            datasets: [
+                {
+                    label: 'Marge Brute (Ar)',
+                    data: margeBruteValues,
+                    backgroundColor: '#1cc88a',
+                    yAxisID: 'y'
+                },
+                {
+                    label: '% Marge',
+                    data: margePctValues,
+                    type: 'line',
+                    borderColor: '#e74a3b',
+                    backgroundColor: 'transparent',
+                    yAxisID: 'y1'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: { ticks: { color: '#333', autoSkip: true, maxRotation: 0, minRotation: 0 } },
+                y: { beginAtZero: true, position: 'left', ticks: { color: '#333' } },
+                y1: { beginAtZero: true, max: 100, position: 'right', grid: { drawOnChartArea: false }, ticks: { callback: v => v + '%', color: '#333' } }
+            }
+        }
+    });
+
+    // Graphique Litiges
+    new Chart(document.getElementById('litigesChart'), {
+        type: 'bar',
+        data: {
+            labels: litigesLabels,
+            datasets: [
+                {
+                    label: 'Nombre de litiges',
+                    data: litigesCount,
+                    backgroundColor: '#f6c23e'
+                },
+                {
+                    label: 'Montant (Ar)',
+                    data: litigesMontant,
+                    type: 'line',
+                    borderColor: '#e74a3b',
+                    backgroundColor: 'transparent',
+                    yAxisID: 'y1'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: { ticks: { color: '#333', autoSkip: true, maxRotation: 0, minRotation: 0 } },
+                y: { beginAtZero: true, position: 'left', ticks: { color: '#333' } },
+                y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, ticks: { color: '#333' } }
+            }
+        }
+    });
+</script>
+</th:block>
+
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Détail Emplacement</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-1">
+                        <li class="breadcrumb-item"><a th:href="@{/dashboard}">Accueil</a></li>
+                        <li class="breadcrumb-item"><a th:href="@{/emplacements}">Emplacements</a></li>
+                        <li class="breadcrumb-item active" th:text="${emplacement.code}"></li>
+                    </ol>
+                </nav>
+                <h4 class="mb-0">
+                    <i class="bi bi-geo-alt me-2"></i>
+                    Emplacement <span th:text="${emplacement.code}"></span>
+                </h4>
+            </div>
+            <div class="btn-group">
+                <a th:href="@{/emplacements/edit/{id}(id=${emplacement.id})}" class="btn btn-outline-warning">
+                    <i class="bi bi-pencil me-1"></i> Modifier
+                </a>
+                <a th:href="@{/emplacements}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i> Retour
+                </a>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Informations de l'emplacement -->
+            <div class="col-md-4">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>Informations</h6>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-borderless mb-0">
+                            <tr>
+                                <th class="text-muted ps-0" style="width: 40%;">Code</th>
+                                <td th:text="${emplacement.code}"></td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted ps-0">Libellé</th>
+                                <td th:text="${emplacement.libelle ?: '-'}"></td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted ps-0">Dépôt</th>
+                                <td th:text="${emplacement.depotNom ?: '-'}"></td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted ps-0">Type</th>
+                                <td>
+                                    <span class="badge bg-info" th:text="${emplacement.typeEmplacement ?: 'STOCKAGE'}"></span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted ps-0">Capacité max</th>
+                                <td th:text="${emplacement.capaciteMax ?: '-'}"></td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted ps-0">Statut</th>
+                                <td>
+                                    <span class="badge" 
+                                          th:classappend="${emplacement.estActif} ? 'bg-success' : 'bg-secondary'"
+                                          th:text="${emplacement.estActif} ? 'Actif' : 'Inactif'"></span>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Localisation -->
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0"><i class="bi bi-geo me-2"></i>Localisation</h6>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-borderless mb-0">
+                            <tr>
+                                <th class="text-muted ps-0">Allée</th>
+                                <td th:text="${emplacement.allee ?: '-'}"></td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted ps-0">Rangée</th>
+                                <td th:text="${emplacement.rangee ?: '-'}"></td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted ps-0">Niveau</th>
+                                <td th:text="${emplacement.niveau ?: '-'}"></td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Liste des stocks dans cet emplacement -->
+            <div class="col-md-8">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0"><i class="bi bi-boxes me-2"></i>Stocks dans cet emplacement</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Code Lot</th>
+                                        <th>Produit</th>
+                                        <th>Quantité</th>
+                                        <th>Réservé</th>
+                                        <th>Disponible</th>
+                                        <th>DLC</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="stock : ${stocks}">
+                                        <td th:text="${stock.codeLot}"></td>
+                                        <td th:text="${stock.produitLibelle}"></td>
+                                        <td th:text="${stock.quantite}"></td>
+                                        <td th:text="${stock.quantiteReservee}"></td>
+                                        <td>
+                                            <span class="badge bg-success" th:text="${stock.quantiteDisponible}"></span>
+                                        </td>
+                                        <td>
+                                            <span th:if="${stock.dateDlc}" 
+                                                  th:text="${#temporals.format(stock.dateDlc, 'dd/MM/yyyy')}"
+                                                  th:classappend="${stock.estExpire} ? 'text-danger' : ''"></span>
+                                            <span th:unless="${stock.dateDlc}">-</span>
+                                        </td>
+                                        <td>
+                                            <a th:href="@{/stocks/view/{id}(id=${stock.id})}" 
+                                               class="btn btn-sm btn-outline-primary" title="Voir">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(stocks)}">
+                                        <td colspan="7" class="text-center text-muted py-4">
+                                            <i class="bi bi-inbox mb-2" style="font-size: 2rem;"></i><br>
+                                            Aucun stock dans cet emplacement
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Détail Demande</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4><i class="bi bi-clipboard-check"></i> Détail de la demande d'achat</h4>
+            <div>
+                <!-- Boutons de validation visibles pour ADMIN ou RESPONSABLE_ACHAT (si pas créateur) -->
+                <form th:if="${demande.statut == 1 and (currentUser.utilisateurRoles.![role.libelle].contains('ADMIN') or demande.utilisateur.id != currentUser.id)}" 
+                      sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_ACHAT')"
+                      th:action="@{/demandes-achat/valider/{id}(id=${demande.id})}" 
+                      method="post" 
+                      style="display: inline;"
+                      onsubmit="return confirm('Êtes-vous sûr de vouloir valider cette demande ?');">
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-check-lg"></i> Valider
+                    </button>
+                </form>
+                
+                <form th:if="${demande.statut == 1 and (currentUser.utilisateurRoles.![role.libelle].contains('ADMIN') or demande.utilisateur.id != currentUser.id)}" 
+                      sec:authorize="hasAnyAuthority('ADMIN', 'RESPONSABLE_ACHAT')"
+                      th:action="@{/demandes-achat/rejeter/{id}(id=${demande.id})}" 
+                      method="post" 
+                      style="display: inline;"
+                      onsubmit="return confirm('Êtes-vous sûr de vouloir rejeter cette demande ?');">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-x-lg"></i> Rejeter
+                    </button>
+                </form>
+                
+                <a th:href="@{/demandes-achat}" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Retour
+                </a>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="form-container">
+                    <h5 class="mb-4">Informations générales</h5>
+                    <table class="table table-borderless">
+                        <tr>
+                            <th class="text-muted" style="width: 40%;">N° Demande</th>
+                            <td th:text="${demande.id}"></td>
+                        </tr>
+                        <tr>
+                            <th class="text-muted">Description</th>
+                            <td th:text="${demande.description}"></td>
+                        </tr>
+                        <tr>
+                            <th class="text-muted">Demandeur</th>
+                            <td th:text="${demande.utilisateur?.nom}"></td>
+                        </tr>
+                        <tr>
+                            <th class="text-muted">Date de création</th>
+                            <td th:text="${#temporals.format(demande.dateCreation, 'dd/MM/yyyy')}"></td>
+                        </tr>
+                        <tr>
+                            <th class="text-muted">Statut</th>
+                            <td>
+                                <span class="badge" 
+                                      th:classappend="'badge-status-' + ${demande.statut}"
+                                      th:text="${demande.statutLibelle}"></span>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="form-container">
+                    <h5 class="mb-4">Historique</h5>
+                    <div class="timeline">
+                        <div th:each="hist : ${demande.historiques}" class="mb-3 p-3 bg-light rounded">
+                            <div class="d-flex justify-content-between">
+                                <strong th:text="${hist.utilisateur?.nom}"></strong>
+                                <small class="text-muted" th:text="${#temporals.format(hist.dateCreation, 'dd/MM/yyyy')}"></small>
+                            </div>
+                            <p class="mb-0 mt-2" th:text="${hist.description}"></p>
+                        </div>
+                        <div th:if="${#lists.isEmpty(demande.historiques)}" class="text-center text-muted">
+                            Aucun historique
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-container mt-4">
+            <h5 class="mb-4">Articles demandés</h5>
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Article</th>
+                        <th>Quantité</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="ligne : ${demande.lignes}">
+                        <td th:text="${ligne.article?.libelle}"></td>
+                        <td th:text="${ligne.quantite}"></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(demande.lignes)}">
+                        <td colspan="2" class="text-center text-muted">Aucun article</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>

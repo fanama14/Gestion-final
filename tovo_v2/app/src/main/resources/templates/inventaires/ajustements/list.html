@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Ajustements de stock</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="bi bi-sliders"></i> Ajustements de stock
+            <span th:if="${campagne != null}" th:text="${' - Campagne #' + campagne.id}"></span>
+            <span th:if="${titre != null}" th:text="${' - ' + titre}"></span>
+        </h2>
+        <div>
+            <a th:if="${campagne != null}" 
+               th:href="@{/inventaires/campagnes/{id}(id=${campagne.id})}" 
+               class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Retour à la campagne
+            </a>
+            <a th:unless="${campagne != null}" 
+               th:href="@{/inventaires/campagnes}" 
+               class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Retour
+            </a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <table class="table table-striped table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>ID</th>
+                        <th>Produit</th>
+                        <th>Ancienne qté</th>
+                        <th>Nouvelle qté</th>
+                        <th>Raison</th>
+                        <th>Proposé par</th>
+                        <th>Statut</th>
+                        <th>Validé par</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="ajustement : ${ajustements}">
+                        <td th:text="${ajustement.id}"></td>
+                        <td th:text="${ajustement.ecart.comptage.stock.produit.libelle}"></td>
+                        <td th:text="${ajustement.ancienneQuantite}"></td>
+                        <td th:text="${ajustement.nouvelleQuantite}"></td>
+                        <td th:text="${ajustement.raison}"></td>
+                        <td th:text="${ajustement.proposePar.nom}"></td>
+                        <td>
+                            <span class="badge" 
+                                  th:classappend="${ajustement.statut.libelle == 'PROPOSE' ? 'bg-warning text-dark' : 
+                                                   (ajustement.statut.libelle == 'APPROUVE' ? 'bg-success' : 'bg-danger')}"
+                                  th:text="${ajustement.statut.libelle}"></span>
+                        </td>
+                        <td th:text="${ajustement.valideePar != null ? ajustement.valideePar.nom : '-'}"></td>
+                        <td>
+                            <a th:href="@{/inventaires/ajustements/{id}(id=${ajustement.id})}" 
+                               class="btn btn-sm btn-info">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(ajustements)}">
+                        <td colspan="9" class="text-center text-muted">Aucun ajustement trouvé</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

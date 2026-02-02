@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Paiement de la facture</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4><i class="bi bi-credit-card"></i> Paiement de la facture #<span th:text="${facture.id}"></span></h4>
+            <a th:href="@{/factures-fournisseur/view/{id}(id=${facture.id})}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Retour
+            </a>
+        </div>
+
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i>
+            <strong>Paiement fournisseur</strong><br>
+            Le paiement créera automatiquement un mouvement de caisse (Décaissement) pour tracer la sortie d'argent.
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title">Récapitulatif de la facture</h5>
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>Fournisseur:</strong> 
+                            <span th:text="${facture.bonCommande.fournisseur.libelle}"></span>
+                        </p>
+                        <p><strong>Bon de commande:</strong> 
+                            <a th:href="@{/bons-commande/view/{id}(id=${facture.bonCommande.id})}" 
+                               th:text="'BC-' + ${facture.bonCommande.id}"></a>
+                        </p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Date facture:</strong> 
+                            <span th:text="${#temporals.format(facture.dateCreation, 'dd/MM/yyyy')}"></span>
+                        </p>
+                        <p><strong>Montant à payer:</strong> 
+                            <span class="h4 text-primary" th:text="${#numbers.formatDecimal(facture.montant, 0, 2)} + ' Ar'"></span>
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="alert alert-success mt-3">
+                    <i class="bi bi-check-circle"></i>
+                    <strong>Statut de validation:</strong> Facture conforme (3-Way Match validé)
+                </div>
+            </div>
+        </div>
+
+        <div class="form-container">
+            <form th:action="@{/factures-fournisseur/payer/{id}(id=${facture.id})}" method="post">
+                <div class="mb-4">
+                    <label for="modePaiement" class="form-label">
+                        <i class="bi bi-wallet2"></i> Mode de paiement *
+                    </label>
+                    <select class="form-select form-select-lg" id="modePaiement" name="modePaiement" required>
+                        <option value="">-- Choisir un mode de paiement --</option>
+                        <option value="ESPECES">Espèces</option>
+                        <option value="CHEQUE">Chèque</option>
+                        <option value="VIREMENT">Virement bancaire</option>
+                        <option value="CARTE">Carte bancaire</option>
+                        <option value="MOBILE_MONEY">Mobile Money</option>
+                    </select>
+                </div>
+
+                <div class="mb-4">
+                    <label for="caisse" class="form-label">
+                        <i class="bi bi-cash-coin"></i> Sélectionner la caisse pour le paiement *
+                    </label>
+                    <select class="form-select form-select-lg" id="caisse" name="caisseId" required>
+                        <option value="">-- Choisir une caisse --</option>
+                        <option th:each="c : ${caisses}" 
+                                th:value="${c.id}" 
+                                th:text="${c.code}"></option>
+                    </select>
+                    <div class="form-text">
+                        Le montant sera débité de la caisse sélectionnée
+                    </div>
+                </div>
+
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    <strong>Attention:</strong> Cette action est irréversible. 
+                    Le paiement créera un mouvement de caisse qui sera enregistré dans l'historique.
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="bi bi-check-circle"></i> Confirmer le paiement
+                    </button>
+                    <a th:href="@{/factures-fournisseur/view/{id}(id=${facture.id})}" 
+                       class="btn btn-secondary btn-lg">
+                        <i class="bi bi-x-circle"></i> Annuler
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

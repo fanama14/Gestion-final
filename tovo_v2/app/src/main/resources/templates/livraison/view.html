@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Détails livraison</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="container-fluid mt-4">
+        <div class="row">
+            <div class="col-md-12">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/livraison/commandes-a-livrer">Commandes à livrer</a></li>
+                        <li class="breadcrumb-item active">Détails livraison</li>
+                    </ol>
+                </nav>
+
+                <div class="card">
+                    <div class="card-header bg-light">
+                        <h5>Livraison - Commande N°<span th:text="${commande.id}"></span></h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <h6>Informations commande</h6>
+                                <table class="table table-sm table-borderless">
+                                    <tr>
+                                        <th>Client</th>
+                                        <td th:text="${commande.factureProforma.nomClient}">-</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Date</th>
+                                        <td th:text="${#temporals.format(commande.dateCreation,'dd/MM/yyyy')}">-</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Montant</th>
+                                        <td th:text="${#numbers.formatDecimal(commande.factureProforma.montantTotal,1,2)} + ' €'">-</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Statut</th>
+                                        <td th:text="${commande.statutLibelle}">-</td>
+                                    </tr>
+                                </table>
+                            </div>
+
+                            <div class="col-md-6">
+                                <h6>Mouvements liés</h6>
+                                <p class="text-muted">Référence document : <strong th:text="${'CMD-' + commande.id}"></strong></p>
+                                <div th:if="${mouvements == null or #lists.isEmpty(mouvements)}">
+                                    <div class="alert alert-light">Aucun mouvement lié à cette livraison.</div>
+                                </div>
+                                <div th:if="${mouvements != null and !#lists.isEmpty(mouvements)}">
+                                    <div class="table-responsive">
+                                        <table class="table table-sm table-striped">
+                                            <thead>
+                                            <tr>
+                                                <th>Date</th>
+                                                <th>Produit</th>
+                                                <th>Lot</th>
+                                                <th>Quantité</th>
+                                                <th>Type</th>
+                                                <th>Réf doc</th>
+                                            </tr>
+                                            </thead>
+                                            <tbody>
+                                            <tr th:each="mvt : ${mouvements}">
+                                                <td th:text="${#temporals.format(mvt.dateCreation,'dd/MM/yyyy HH:mm')}">-</td>
+                                                <td th:text="${mvt.produit != null ? mvt.produit.nom : '-'}">-</td>
+                                                <td th:text="${mvt.lot != null ? mvt.lot.codeLot : '-'}">-</td>
+                                                <td th:text="${mvt.quantite}">0</td>
+                                                <td th:text="${mvt.type != null ? mvt.type.libelle : '-'}">-</td>
+                                                <td th:text="${mvt.documentReference}">-</td>
+                                            </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h6>Articles commandés</h6>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-bordered">
+                                    <thead>
+                                    <tr>
+                                        <th>Produit</th>
+                                        <th>Quantité</th>
+                                        <th>En stock</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    <tr th:each="ligne : ${commande.factureProforma.lignes}">
+                                        <td th:text="${ligne.produit != null ? ligne.produit.nom : '-'}">-</td>
+                                        <td th:text="${ligne.quantite}">0</td>
+                                        <td th:text="${stockDisponibles[ligne.produit.id] ?: 0}">0</td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <a th:href="@{/livraison/commande/{id}/preparer(id=${commande.id})}" class="btn btn-warning">Retour préparation</a>
+                        <a th:href="@{/livraison/commandes-a-livrer}" class="btn btn-link">Retour liste</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

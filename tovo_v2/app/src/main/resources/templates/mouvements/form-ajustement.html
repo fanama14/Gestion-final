@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Ajustement de Stock</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <!-- En-tete -->
+        <div class="page-header mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb mb-1">
+                            <li class="breadcrumb-item"><a th:href="@{/dashboard}">Accueil</a></li>
+                            <li class="breadcrumb-item"><a th:href="@{/mouvements}">Mouvements</a></li>
+                            <li class="breadcrumb-item active">Ajustement</li>
+                        </ol>
+                    </nav>
+                    <h4 class="page-title mb-0">Ajustement de Stock</h4>
+                </div>
+                <div class="col-md-6 text-end">
+                    <a th:href="@{/mouvements}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i> Retour
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header bg-info text-white py-3">
+                        <h6 class="mb-0">
+                            <i class="bi bi-sliders me-2"></i>Enregistrer un ajustement de stock
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/mouvements/save/ajustement}" method="post">
+                            <div class="row g-3">
+                                <!-- Stock -->
+                                <div class="col-md-12">
+                                    <label for="stockId" class="form-label">Stock <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="stockId" name="stockId" required onchange="updateStockInfo()">
+                                        <option value="">Selectionner un stock</option>
+                                        <option th:each="s : ${stocks}" th:value="${s.id}" 
+                                                th:selected="${selectedStockId != null and s.id == selectedStockId}"
+                                                th:text="|${s.codeLot} - ${s.produitLibelle}|"
+                                                th:data-quantite="${s.quantite}"
+                                                th:data-disponible="${s.quantiteDisponible}"></option>
+                                    </select>
+                                </div>
+
+                                <!-- Quantite actuelle et nouvelle -->
+                                <div class="col-md-6">
+                                    <label class="form-label">Quantite actuelle</label>
+                                    <input type="text" class="form-control" id="quantiteActuelle" readonly disabled>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label for="nouvelleQuantite" class="form-label">Nouvelle quantite <span class="text-danger">*</span></label>
+                                    <input type="number" class="form-control" id="nouvelleQuantite" name="nouvelleQuantite" required min="0" step="0.01" onchange="calculateDifference()">
+                                </div>
+
+                                <!-- Difference calculee -->
+                                <div class="col-12">
+                                    <div class="alert mb-0" id="differenceAlert" style="display: none;">
+                                        <strong>Difference :</strong> <span id="differenceValue">0</span>
+                                    </div>
+                                </div>
+
+                                <!-- Raison de l'ajustement -->
+                                <div class="col-md-6">
+                                    <label for="raisonAjustement" class="form-label">Raison de l'ajustement <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="raisonAjustement" name="raisonAjustement" required>
+                                        <option value="">Selectionner une raison</option>
+                                        <option value="INVENTAIRE">Inventaire physique</option>
+                                        <option value="CASSE">Casse / Deterioration</option>
+                                        <option value="VOL">Vol / Perte</option>
+                                        <option value="PEREMPTION">Peremption</option>
+                                        <option value="ERREUR_SAISIE">Correction erreur de saisie</option>
+                                        <option value="AUTRE">Autre</option>
+                                    </select>
+                                </div>
+
+                                <!-- Document reference -->
+                                <div class="col-md-6">
+                                    <label for="documentReference" class="form-label">Document reference</label>
+                                    <input type="text" class="form-control" id="documentReference" name="documentReference" 
+                                           placeholder="Ex: INV-001, PV-001">
+                                </div>
+
+                                <!-- Motif detaille -->
+                                <div class="col-12">
+                                    <label for="motif" class="form-label">Motif detaille <span class="text-danger">*</span></label>
+                                    <textarea class="form-control" id="motif" name="motif" rows="4" required
+                                              placeholder="Description detaillee de la raison de l'ajustement..."></textarea>
+                                </div>
+                            </div>
+
+                            <hr class="my-4">
+
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-info">
+                                    <i class="bi bi-check-lg me-1"></i> Valider l'ajustement
+                                </button>
+                                <a th:href="@{/mouvements}" class="btn btn-outline-secondary">Annuler</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panneau lateral -->
+            <div class="col-lg-4">
+                <div class="card mb-3">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Informations</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info mb-0">
+                            <h6 class="alert-heading">Ajustement de stock</h6>
+                            <hr>
+                            <p class="mb-2">Un ajustement permet de corriger la quantite en stock suite a :</p>
+                            <ul class="mb-0 ps-3">
+                                <li>Un inventaire physique</li>
+                                <li>Une casse ou deterioration</li>
+                                <li>Une perte ou vol</li>
+                                <li>Une erreur de saisie</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Stock selectionne</h6>
+                    </div>
+                    <div class="card-body" id="stockInfoPanel">
+                        <p class="text-muted text-center mb-0">Selectionnez un stock pour voir ses details</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <th:block layout:fragment="scripts">
+    <script>
+        function updateStockInfo() {
+            const select = document.getElementById('stockId');
+            const selected = select.options[select.selectedIndex];
+            const quantite = selected.dataset.quantite;
+            const disponible = selected.dataset.disponible;
+            
+            if (quantite) {
+                document.getElementById('quantiteActuelle').value = quantite;
+                document.getElementById('stockInfoPanel').innerHTML = `
+                    <table class="table table-sm table-borderless mb-0">
+                        <tr>
+                            <th class="text-muted">Quantite totale</th>
+                            <td>${quantite}</td>
+                        </tr>
+                        <tr>
+                            <th class="text-muted">Quantite disponible</th>
+                            <td>${disponible}</td>
+                        </tr>
+                    </table>
+                `;
+            } else {
+                document.getElementById('quantiteActuelle').value = '';
+                document.getElementById('stockInfoPanel').innerHTML = '<p class="text-muted text-center mb-0">Selectionnez un stock pour voir ses details</p>';
+            }
+            calculateDifference();
+        }
+
+        function calculateDifference() {
+            const actuelle = parseFloat(document.getElementById('quantiteActuelle').value) || 0;
+            const nouvelle = parseFloat(document.getElementById('nouvelleQuantite').value) || 0;
+            const difference = nouvelle - actuelle;
+            const alert = document.getElementById('differenceAlert');
+            const value = document.getElementById('differenceValue');
+            
+            if (document.getElementById('stockId').value && document.getElementById('nouvelleQuantite').value) {
+                alert.style.display = 'block';
+                if (difference > 0) {
+                    alert.className = 'alert alert-success';
+                    value.textContent = '+' + difference.toFixed(2) + ' (augmentation)';
+                } else if (difference < 0) {
+                    alert.className = 'alert alert-danger';
+                    value.textContent = difference.toFixed(2) + ' (diminution)';
+                } else {
+                    alert.className = 'alert alert-secondary';
+                    value.textContent = '0 (aucune modification)';
+                }
+            } else {
+                alert.style.display = 'none';
+            }
+        }
+    </script>
+    </th:block>
+</body>
+</html>

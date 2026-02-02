@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Gestion des Devis</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="container-fluid mt-4">
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2>📄 Gestion des Devis</h2>
+                        <a href="/devis/nouveau" class="btn btn-primary">
+                            <i class="fas fa-plus"></i> Nouveau Devis
+                        </a>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h5>Liste des Devis</h5>
+                        </div>
+                        <div class="card-body">
+                            <form method="get" class="row g-2 mb-3">
+                                <div class="col-md-3">
+                                    <label class="form-label">Client</label>
+                                    <select name="client" class="form-select">
+                                        <option value="">Tous</option>
+                                        <option th:each="c : ${clients}"
+                                                th:value="${c.nom + ' ' + c.prenom}"
+                                                th:text="${c.nom + ' ' + c.prenom}"
+                                                th:selected="${filterClient == (c.nom + ' ' + c.prenom)}">
+                                        </option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">Statut</label>
+                                    <select name="statut" class="form-select">
+                                        <option value="">Tous</option>
+                                        <option th:each="s : ${statuts}" th:value="${s}" th:text="${s}" th:selected="${filterStatut==s}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">Date début</label>
+                                    <input type="date" name="dateFrom" class="form-control" th:value="${filterDateFrom}">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">Date fin</label>
+                                    <input type="date" name="dateTo" class="form-control" th:value="${filterDateTo}">
+                                </div>
+                                <div class="col-md-1">
+                                    <label class="form-label">Min</label>
+                                    <input type="number" step="0.01" name="minAmount" class="form-control" th:value="${filterMinAmount}">
+                                </div>
+                                <div class="col-md-1">
+                                    <label class="form-label">Max</label>
+                                    <input type="number" step="0.01" name="maxAmount" class="form-control" th:value="${filterMaxAmount}">
+                                </div>
+                                <div class="col-md-12 mt-2">
+                                    <button type="submit" class="btn btn-primary me-2">Filtrer</button>
+                                    <a href="/devis" class="btn btn-secondary">Réinitialiser</a>
+                                </div>
+                            </form>
+                            <div class="table-responsive">
+                                <table class="table table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>N° Devis</th>
+                                            <th>Date</th>
+                                            <th>Client</th>
+                                            <th>Montant</th>
+                                            <th>Statut</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="devis : ${devisList}">
+                                            <td th:text="${devis.id}"></td>
+                                            <td th:text="${#temporals.format(devis.dateCreation, 'dd/MM/yyyy')}"></td>
+                                            <td th:text="${devis.nomClient}"></td>
+                                            <td th:text="${#numbers.formatDecimal(devis.montantTotal, 1, 2) + ' €'}"></td>
+                                            <td>
+                                                <span class="badge bg-secondary" th:text="${devis.statut}"></span>
+                                            </td>
+                                            <td>
+                                                <div class="btn-group" role="group">
+                                                    <a th:href="@{/devis/{id}(id=${devis.id})}" class="btn btn-sm btn-outline-primary">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                    <a th:href="@{/devis/{id}/edit(id=${devis.id})}" class="btn btn-sm btn-outline-warning">
+                                                        <i class="fas fa-edit"></i>
+                                                    </a>
+                                                    <a th:href="@{/devis/{id}/pdf(id=${devis.id})}" class="btn btn-sm btn-outline-success">
+                                                        <i class="fas fa-file-pdf"></i>
+                                                    </a>
+                                                    <form th:if="${devis.statut}=='BROUILLON'" th:action="@{/devis/{id}/valider(id=${devis.id})}" method="post" style="display:inline-block;">
+                                                        <button type="submit" class="btn btn-sm btn-outline-primary" title="Valider">
+                                                            <i class="fas fa-check"></i>
+                                                        </button>
+                                                    </form>
+                                                    <form th:if="${devis.statut}=='BROUILLON'" th:action="@{/devis/{id}/refuser(id=${devis.id})}" method="post" style="display:inline-block;">
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Refuser">
+                                                            <i class="fas fa-times"></i>
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-3">
+                                <div>
+                                    <nav aria-label="Page navigation">
+                                        <ul class="pagination mb-0">
+                                            <li class="page-item" th:classappend="${currentPage==0}? 'disabled'">
+                                                <a class="page-link" th:href="@{/devis(page=${currentPage-1}, size=${pageSize}, client=${filterClient}, statut=${filterStatut}, dateFrom=${filterDateFrom}, dateTo=${filterDateTo}, minAmount=${filterMinAmount}, maxAmount=${filterMaxAmount})}">Préc</a>
+                                            </li>
+                                            <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages-1)}" th:classappend="${i==currentPage} ? 'active'">
+                                                <a class="page-link" th:href="@{/devis(page=${i}, size=${pageSize}, client=${filterClient}, statut=${filterStatut}, dateFrom=${filterDateFrom}, dateTo=${filterDateTo}, minAmount=${filterMinAmount}, maxAmount=${filterMaxAmount})}" th:text="${i+1}">1</a>
+                                            </li>
+                                            <li class="page-item" th:classappend="${currentPage+1 >= totalPages}? 'disabled'">
+                                                <a class="page-link" th:href="@{/devis(page=${currentPage+1}, size=${pageSize}, client=${filterClient}, statut=${filterStatut}, dateFrom=${filterDateFrom}, dateTo=${filterDateTo}, minAmount=${filterMinAmount}, maxAmount=${filterMaxAmount})}">Suiv</a>
+                                            </li>
+                                        </ul>
+                                    </nav>
+                                </div>
+                                <div>
+                                    <form method="get" th:action="@{/devis}" class="d-flex">
+                                        <input type="hidden" name="client" th:value="${filterClient}">
+                                        <input type="hidden" name="statut" th:value="${filterStatut}">
+                                        <input type="hidden" name="dateFrom" th:value="${filterDateFrom}">
+                                        <input type="hidden" name="dateTo" th:value="${filterDateTo}">
+                                        <input type="hidden" name="minAmount" th:value="${filterMinAmount}">
+                                        <input type="hidden" name="maxAmount" th:value="${filterMaxAmount}">
+                                        <label class="me-2 align-self-center">Par page</label>
+                                        <select name="size" class="form-select form-select-sm" style="width:80px" onchange="this.form.submit()">
+                                            <option th:value="10" th:selected="${pageSize==10}">10</option>
+                                            <option th:value="25" th:selected="${pageSize==25}">25</option>
+                                            <option th:value="50" th:selected="${pageSize==50}">50</option>
+                                        </select>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

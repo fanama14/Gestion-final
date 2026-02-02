@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Annuler la Réception</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="fas fa-times-circle text-danger me-2"></i>
+            Annuler Bon de Réception #[[${bonReception.id}]]
+        </h2>
+        <a th:href="@{/bon-reception/view/{id}(id=${bonReception.id})}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left me-1"></i> Retour
+        </a>
+    </div>
+
+    <!-- Alerte d'avertissement -->
+    <div class="alert alert-danger mb-4">
+        <h5><i class="fas fa-exclamation-circle me-2"></i>Attention - Action Irréversible!</h5>
+        <p class="mb-0">
+            L'annulation d'un bon de réception est <strong>définitive et irréversible</strong>. 
+            Aucun stock, lot ou mouvement ne sera créé pour cette réception. Le bon de commande 
+            associé devra être re-traité si une nouvelle livraison est prévue.
+        </p>
+    </div>
+
+    <!-- Récapitulatif de la réception -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-secondary text-white">
+            <h5 class="mb-0"><i class="fas fa-clipboard-list me-2"></i>Récapitulatif</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <table class="table table-borderless">
+                        <tr>
+                            <td class="fw-bold" style="width: 40%;">N° Réception:</td>
+                            <td>BR-[[${bonReception.id}]]</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-bold">Bon de Commande:</td>
+                            <td>BC-[[${bonReception.bonCommande.id}]]</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-bold">Fournisseur:</td>
+                            <td th:text="${bonReception.bonCommande.fournisseur.libelle}">Fournisseur</td>
+                        </tr>
+                    </table>
+                </div>
+                <div class="col-md-6">
+                    <table class="table table-borderless">
+                        <tr>
+                            <td class="fw-bold" style="width: 40%;">Date de création:</td>
+                            <td th:text="${#temporals.format(bonReception.dateCreation, 'dd/MM/yyyy')}"></td>
+                        </tr>
+                        <tr>
+                            <td class="fw-bold">Statut actuel:</td>
+                            <td><span class="badge bg-danger">Contesté</span></td>
+                        </tr>
+                        <tr>
+                            <td class="fw-bold">Lignes:</td>
+                            <td th:text="${#lists.size(bonReception.details)} + ' article(s)'"></td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Écarts détectés (optionnel) -->
+    <div th:if="${ecarts != null and !#lists.isEmpty(ecarts)}" class="card shadow-sm mb-4">
+        <div class="card-header bg-warning text-dark">
+            <h5 class="mb-0"><i class="fas fa-balance-scale me-2"></i>Écarts qui ont causé la contestation</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Article</th>
+                            <th class="text-center">Qté Commandée</th>
+                            <th class="text-center">Qté Reçue</th>
+                            <th class="text-center">Écart</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="ecart : ${ecarts}">
+                            <td th:text="${ecart.articleLibelle}"></td>
+                            <td class="text-center" th:text="${ecart.quantiteCommandee}"></td>
+                            <td class="text-center" th:text="${ecart.quantiteRecue}"></td>
+                            <td class="text-center">
+                                <span th:classappend="${ecart.ecart > 0 ? 'badge bg-warning text-dark' : 'badge bg-danger'}"
+                                      th:text="${ecart.ecart}"></span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Formulaire d'annulation -->
+    <div class="card shadow-sm mb-4 border-danger">
+        <div class="card-header bg-danger text-white">
+            <h5 class="mb-0"><i class="fas fa-edit me-2"></i>Motif de l'Annulation</h5>
+        </div>
+        <div class="card-body">
+            <form th:action="@{/bon-reception/annuler/{id}(id=${bonReception.id})}" method="post">
+                <div class="mb-3">
+                    <label for="raison" class="form-label fw-bold">
+                        Raison de l'annulation <span class="text-danger">*</span>
+                    </label>
+                    <select class="form-select mb-3" id="raison-predefinie" onchange="setRaison(this.value)">
+                        <option value="">-- Choisir une raison prédéfinie (optionnel) --</option>
+                        <option value="Marchandise non conforme - Refus total">Marchandise non conforme - Refus total</option>
+                        <option value="Erreur de commande - Annulation fournisseur">Erreur de commande - Annulation fournisseur</option>
+                        <option value="Litige non résolu avec le fournisseur">Litige non résolu avec le fournisseur</option>
+                        <option value="Livraison erronée - Retour au fournisseur">Livraison erronée - Retour au fournisseur</option>
+                        <option value="Autre">Autre (préciser ci-dessous)</option>
+                    </select>
+                    <textarea class="form-control" id="raison" name="raison" rows="4" 
+                              placeholder="Décrivez en détail la raison de l'annulation de cette réception..."
+                              required></textarea>
+                    <div class="form-text">
+                        Cette raison sera enregistrée dans l'historique pour traçabilité.
+                    </div>
+                </div>
+
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="confirmation" required>
+                    <label class="form-check-label text-danger" for="confirmation">
+                        Je comprends que cette action est irréversible et qu'aucun stock ne sera créé.
+                    </label>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a th:href="@{/bon-reception/view/{id}(id=${bonReception.id})}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-1"></i> Retour
+                    </a>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-times-circle me-1"></i> Confirmer l'Annulation
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Alternatives -->
+    <div class="card shadow-sm border-info">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0"><i class="fas fa-lightbulb me-2"></i>Alternatives à l'Annulation</h5>
+        </div>
+        <div class="card-body">
+            <p>Avant d'annuler, considérez ces alternatives:</p>
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card h-100 border-success">
+                        <div class="card-body">
+                            <h6 class="card-title text-success">
+                                <i class="fas fa-check-circle me-2"></i>Accepter quand même
+                            </h6>
+                            <p class="card-text small mb-3">
+                                Valider la réception avec les quantités réellement reçues. Vous pouvez adapter 
+                                le prix ou garder le prix initial.
+                            </p>
+                            <a th:href="@{/bon-reception/accepter-partiel/{id}(id=${bonReception.id})}" 
+                               class="btn btn-sm btn-outline-success">
+                                <i class="fas fa-check me-1"></i> Accepter
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card h-100 border-primary">
+                        <div class="card-body">
+                            <h6 class="card-title text-primary">
+                                <i class="fas fa-file-medical me-2"></i>Créer un BC correctif
+                            </h6>
+                            <p class="card-text small mb-3">
+                                Créer une nouvelle commande pour les articles manquants et valider cette réception 
+                                avec ce qui a été reçu.
+                            </p>
+                            <a th:href="@{/bon-reception/creer-bc-correctif/{id}(id=${bonReception.id})}" 
+                               class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-plus me-1"></i> Créer BC Correctif
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    function setRaison(value) {
+        if (value && value !== 'Autre') {
+            document.getElementById('raison').value = value;
+        } else if (value === 'Autre') {
+            document.getElementById('raison').value = '';
+            document.getElementById('raison').focus();
+        }
+    }
+</script>
+</body>
+</html>
